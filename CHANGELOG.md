@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 — 2026-12-24
+
+- Merging a version bump into `main` now creates a GitHub Release at the tested commit and publishes both npm packages at the same version.
+- The workflow checks the lockfile and tag target, uses changelog entries for release notes and skips ordinary merges. Maintainers can retry an interrupted release.
+- The SDK API is unchanged.
+
 ## 0.4.1 — 2026-12-24
 
 - Publish both npm packages from the same GitHub Release, using one version and npm Trusted Publishing.
