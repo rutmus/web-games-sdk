@@ -129,16 +129,23 @@ export async function publishPair(
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const { GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY, RELEASE_TAG, PRERELEASE } = process.env
   assert.equal(GITHUB_REPOSITORY, 'rutmus/web-games-sdk')
-  assert.equal(GITHUB_EVENT_NAME, 'release')
-  assert.equal(GITHUB_REF, 'refs/tags/' + RELEASE_TAG)
+  if (GITHUB_EVENT_NAME === 'push') assert.equal(GITHUB_REF, 'refs/heads/main')
+  else {
+    assert.equal(GITHUB_EVENT_NAME, 'release')
+    assert.equal(GITHUB_REF, 'refs/tags/' + RELEASE_TAG)
+  }
   assert.ok(['true', 'false'].includes(PRERELEASE))
   const { version, channel } = releaseTarget(RELEASE_TAG, PRERELEASE === 'true')
   if (process.argv[2] === 'prepare') {
-    execFileSync(
-      'npm',
-      ['version', version, '--allow-same-version', '--no-git-tag-version', '--ignore-scripts'],
-      { stdio: 'inherit' },
-    )
+    if (GITHUB_EVENT_NAME === 'push') {
+      assert.equal(JSON.parse(readFileSync('package.json')).version, version)
+    } else {
+      execFileSync(
+        'npm',
+        ['version', version, '--allow-same-version', '--no-git-tag-version', '--ignore-scripts'],
+        { stdio: 'inherit' },
+      )
+    }
   } else if (process.argv[2] === 'publish') {
     assert.ok(process.env.ACTIONS_ID_TOKEN_REQUEST_URL, 'Missing GitHub OIDC permission')
     await publishPair(readArchives(version), channel)

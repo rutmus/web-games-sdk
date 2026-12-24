@@ -1,6 +1,9 @@
 name: Publish both npm packages
 
 on:
+  push:
+    branches: [main]
+    paths: [package.json]
   release:
     types: [published]
 
@@ -11,13 +14,39 @@ concurrency:
   group: npm-release
   queue: max
 
-env:
-  RELEASE_TAG: ${{ github.event.release.tag_name }}
-  PRERELEASE: ${{ github.event.release.prerelease }}
-
 jobs:
-  build:
+  plan:
     if: github.repository == 'rutmus/web-games-sdk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      preview: ${{ steps.version.outputs.preview }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: version
+        name: Check for a merged version bump or a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/github-release.mjs plan
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.tag != ''
+    env:
+      RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+      PRERELEASE: ${{ needs.plan.outputs.preview }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -43,8 +72,38 @@ jobs:
           overwrite: true
           retention-days: 7
 
+  # A release created by GITHUB_TOKEN does not start a second release workflow.
+  github_release:
+    if: github.event_name == 'push' && needs.build.result == 'success'
+    needs: [plan, build]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Create or verify the GitHub Release at the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+        run: node scripts/github-release.mjs create
+
   publish:
-    needs: build
+    needs: [plan, build, github_release]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      (needs.github_release.result == 'success' ||
+       (github.event_name == 'release' && needs.github_release.result == 'skipped'))
+    env:
+      RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+      PRERELEASE: ${{ needs.plan.outputs.preview }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

@@ -51,4 +51,4 @@ Keep the core free of runtime dependencies and avoid browser side effects during
 4. Review `git diff` and `npm pack --dry-run`. Exclude credentials, local paths, private endpoints, customer assets and generated output. The scanner catches common patterns only.
 5. Open a pull request describing the change and how to reproduce it. Contributions use the project's MIT license.
 
-Discuss breaking changes in an issue first. Be respectful, review the work on its merits and give others enough context to reproduce results. See [release checks](docs/releases.md) for maintainer steps.
+Discuss breaking changes in an issue first. Be respectful, review the work on its merits and give others enough context to reproduce results. Leave the package version unchanged for ordinary contributions. Merging a version bump into `main` [publishes both packages](docs/releases.md).
