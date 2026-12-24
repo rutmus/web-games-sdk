@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add optional language packs, per-game messages, plurals and live locale switching. The React integration includes `LanguageSelect` and `useI18n()`.
+- Localize the SDK install and feedback dialogs. When using generated feedback, deploy the new `game-i18n.mjs` helper with the other generated files.
+- Demonstrate eight languages in Starlight and show how player roles and move versions affect the room counter.
+
 ## 0.4.0 — Initial open-source edition
 
 - Expose the browser, React, server, PWA, search, game information, discovery and PostHog modules under `@rutmus/web-games-sdk`.

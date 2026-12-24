@@ -47,11 +47,15 @@ if (config.feedback !== undefined && ![false, true, 'server', 'posthog'].include
   throw Error('Expected a feedback flag, server or posthog')
 if (config.feedback) {
   // Ship only the reusable UI and delivery code. The app supplies survey IDs and transport.
-  for (const file of ['feedback', 'options', ...(config.feedback === 'posthog' ? ['posthog'] : [])])
-    files['game-' + file + '.mjs'] = (await read('dist/' + file + '.js')).replaceAll(
-      './options.js',
-      './game-options.mjs',
-    )
+  for (const file of [
+    'feedback',
+    'options',
+    'i18n',
+    ...(config.feedback === 'posthog' ? ['posthog'] : []),
+  ])
+    files['game-' + file + '.mjs'] = (await read('dist/' + file + '.js'))
+      .replaceAll('./options.js', './game-options.mjs')
+      .replaceAll('./i18n.js', './game-i18n.mjs')
 }
 // Public builds must include search configuration. Preserve the rest of the game document.
 let managedIndex = false
@@ -113,6 +117,7 @@ for (const file of [
   'game-posthog.mjs',
   'game-feedback.mjs',
   'game-options.mjs',
+  'game-i18n.mjs',
 ]) {
   if (!(file in files) && old.sha256?.[file] && (await existing(file)) !== undefined)
     throw Error('Remove disabled SDK output before continuing: ' + file)

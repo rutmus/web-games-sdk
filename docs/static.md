@@ -71,15 +71,15 @@ The first command generates assets and fills the search and game information reg
 
 ## What to serve
 
-| Output                                    | Purpose                                                                                                                    |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `site.webmanifest`, `game-sw.js`          | Install metadata and launch fallback                                                                                       |
-| `game-viewport.js`, `install-game.js`     | Standalone auto-start scripts. Omit both when using the equivalent features in `createGame` or `GameProvider`.             |
-| `game-feedback.mjs`, `game-options.mjs`   | Feedback UI for `feedback: true` or `"server"`. Bring a [submission endpoint](integration.md).                             |
-| `game-posthog.mjs`                        | Additional adapter only with `feedback: "posthog"`. You supply the survey and ingestion configuration.                     |
-| `sitemap.xml`, `robots.txt`, HTML regions | [Search and information](search.md) for public builds                                                                      |
-| `game-discovery.js`                       | Optional measurement script. Contains the public ingestion token only when measurement is configured.                      |
-| `web-games-sdk.json`                      | Build record with SDK version, game ID and output hashes. Keep it with your build artifacts. The runtime does not need it. |
+| Output                                                   | Purpose                                                                                                                    |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `site.webmanifest`, `game-sw.js`                         | Install metadata and launch fallback                                                                                       |
+| `game-viewport.js`, `install-game.js`                    | Standalone auto-start scripts. Omit both when using the equivalent features in `createGame` or `GameProvider`.             |
+| `game-feedback.mjs`, `game-options.mjs`, `game-i18n.mjs` | Feedback UI for `feedback: true` or `"server"`. Bring a [submission endpoint](integration.md).                             |
+| `game-posthog.mjs`                                       | Additional adapter only with `feedback: "posthog"`. You supply the survey and ingestion configuration.                     |
+| `sitemap.xml`, `robots.txt`, HTML regions                | [Search and information](search.md) for public builds                                                                      |
+| `game-discovery.js`                                      | Optional measurement script. Contains the public ingestion token only when measurement is configured.                      |
+| `web-games-sdk.json`                                     | Build record with SDK version, game ID and output hashes. Keep it with your build artifacts. The runtime does not need it. |
 
 When no `index.html` exists, the CLI emits `game-head.html` and `game-info.html` for inclusion in server-rendered pages. Use the fragments once. Exclude them from public routes. When disabling features, remove obsolete assets from the build and any deployed copies. The CLI refuses to leave previously generated measurement or feedback scripts behind silently.
 

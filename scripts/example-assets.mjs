@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
 import { crc32, deflateSync } from 'node:zlib'
 
@@ -18,6 +19,7 @@ export async function browserBundle(entry) {
 export function reactShell(view) {
   return view
     .replace(/<script\s+src="(?:game-viewport|install-game)\.js"[^>]*><\/script>/g, '')
+    .replace('</style>', readFileSync('examples/react/style.css', 'utf8') + '</style>')
     .replace(/<main>[\s\S]*?<\/main>/, '<div id="root"></div>')
 }
 // Two local PWA icons, rendered as a four-point star without third-party assets.

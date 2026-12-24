@@ -14,6 +14,8 @@ function localSeat(seat) {
 
 const player = localSeat('player')
 const spectator = localSeat('spectator')
+const revision = document.querySelector('#version')
+const request = document.querySelector('#request')
 const count = document.querySelector('output')
 const status = document.querySelector('[role="status"]')
 const buttons = document.querySelectorAll('button')
@@ -21,16 +23,25 @@ let snapshot = await player.read()
 
 async function tryMove(client, version) {
   for (const button of buttons) button.disabled = true
+  const role = client === player ? 'Player' : 'Spectator'
+  request.textContent = role + ' sent +1 with version ' + version + '.'
   try {
     snapshot = await client.act('increment', version)
     count.textContent = snapshot.state.count
-    status.textContent = '200 · Player move accepted. Room version ' + snapshot.version + '.'
+    revision.textContent = snapshot.version
+    document.querySelector('#stale em').textContent = 'Version ' + version
+    status.textContent =
+      '200 · Accepted. The score went up by one. The next move needs version ' +
+      snapshot.version +
+      '.'
   } catch (error) {
     status.textContent =
       error.status === 422
-        ? '422 · Only the player can change the count.'
+        ? '422 · Rejected. Spectators can see the score but cannot change it.'
         : error.status === 409
-          ? '409 · That move used an older room version.'
+          ? '409 · Rejected. The room is already at version ' +
+            snapshot.version +
+            '. The old move cannot score twice.'
           : 'Could not apply this move. Reload to start over.'
   } finally {
     for (const button of buttons) button.disabled = false

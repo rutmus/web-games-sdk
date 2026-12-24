@@ -27,6 +27,7 @@ async function starlight() {
     'install-game.js',
     'game-feedback.mjs',
     'game-options.mjs',
+    'game-i18n.mjs',
   ])
     files.set('/' + f, readFileSync(out + f))
   if (react) {

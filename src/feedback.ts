@@ -1,3 +1,4 @@
+import { createI18n, type SharedDictionary } from './i18n.js'
 import { color, localPath } from './options.js'
 export type Report = {
   id: string
@@ -38,7 +39,9 @@ export function submitTo(path: string): Submit {
   }
 }
 
-export function mountFeedback(config: FeedbackOptions) {
+export function mountFeedback(config: FeedbackOptions, i18n = createI18n().i18n) {
+  const { t } = i18n
+  let unsubscribe: (() => void) | undefined
   const { name, submit } = config
   const icon = localPath(config.icon),
     accent = color(config.accent ?? '#ffda6c'),
@@ -73,7 +76,7 @@ export function mountFeedback(config: FeedbackOptions) {
         padding:clamp(16px,5vw,24px);color:#fff;background:${panel};
         border:1px solid color-mix(in srgb,var(--accent) 62%,transparent);border-radius:var(--edge);
         box-shadow:0 9px 0 #070d2073,0 24px 70px #04071880,inset 0 1px #fff2;
-        font:600 1rem/1.35 var(--body-font),system-ui;text-align:left}
+        font:600 1rem/1.35 var(--body-font),system-ui;text-align:start;overflow-wrap:anywhere}
       dialog::backdrop{background:rgb(4 9 21/.68);backdrop-filter:blur(4px)}
       header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
       header img{width:48px;height:48px;border-radius:11px;box-shadow:0 2px 5px #0004}
@@ -83,13 +86,13 @@ export function mountFeedback(config: FeedbackOptions) {
       button,textarea{font:inherit;touch-action:manipulation}
       button,label{cursor:pointer}
       button{min-height:44px;appearance:none;color:inherit;border:none;padding:0;background:none}
-      #close{align-self:flex-start; width:44px;flex:none;margin:-9px -9px 0 auto;font:400 1.8rem/1 system-ui;border-radius:50%}
+      #close{align-self:flex-start; width:44px;flex:none;margin-block:-9px 0;margin-inline:auto -9px;font:400 1.8rem/1 system-ui;border-radius:50%}
       #close:hover{background:#ffffff16}
       fieldset{margin:0 0 16px;padding:4px;border:1px solid #ffffff38;background:#06102057;border-radius:12px;display:flex;min-width:0}
-      fieldset label{flex:1;position:relative;text-align:center}
+      fieldset label{flex:1;min-width:0;position:relative;text-align:center}
       input,legend{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-      label span{display:flex;justify-content:center;align-items:center;min-height:41px;gap:7px;border-radius:8px;color:#ffffffd9}
-      label svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+      label span{display:flex;padding:3px;justify-content:center;align-items:center;min-height:41px;gap:7px;border-radius:8px;color:#ffffffd9}
+      label svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
       input:checked+span{color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,#ffffff06);box-shadow:inset 0 0 0 1px var(--accent)}
       input:focus-visible+span,textarea:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       textarea{display:block;resize:vertical;width:100%;min-height:6rem;height:clamp(6rem,18dvh,9rem);margin-top:7px;border:1px solid #ffffff58;
@@ -108,22 +111,22 @@ export function mountFeedback(config: FeedbackOptions) {
       @media(max-width:355px){label svg{display:none}header img{width:38px;height:38px}h2{font-size:1.32rem}}
     </style>
     <dialog aria-labelledby="title" aria-describedby="game">
-      <header><img src="${icon}" alt=""><div><p id="game"></p><h2 id="title">Send feedback</h2></div>
-        <button id="close" type="button" aria-label="Close feedback">×</button></header>
+      <header><img src="${icon}" alt=""><div><p id="game"></p><h2 id="title"></h2></div>
+        <button id="close" type="button" aria-label="">×</button></header>
       <form>
-        <fieldset><legend>What would you like to share?</legend>
+        <fieldset><legend></legend>
           <label><input type="radio" name="category" value="Feedback" checked autofocus><span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 18H4l-1 3V6q0-3 3-3h12q3 0 3 3v9q0 3-3 3H8Z M7 8h10 M7 13h6"/></svg>Feedback</span></label>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 18H4l-1 3V6q0-3 3-3h12q3 0 3 3v9q0 3-3 3H8Z M7 8h10 M7 13h6"/></svg><bdi id="general"></bdi></span></label>
           <label><input type="radio" name="category" value="Bug report"><span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="15" rx="6"/><path d="M8 3l2 3m6-3-2 3M6 11 3 9m3 6H2m5 3-3 3m14-10 3-2m-3 6h4m-5 3 3 3m-14-9h12m-6 0v9"/></svg>Bug report</span></label>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="15" rx="6"/><path d="M8 3l2 3m6-3-2 3M6 11 3 9m3 6H2m5 3-3 3m14-10 3-2m-3 6h4m-5 3 3 3m-14-9h12m-6 0v9"/></svg><bdi id="bug"></bdi></span></label>
         </fieldset>
-        <label for="message">Your message</label>
+        <label for="message"></label>
         <textarea id="message" class="ph-no-capture" required maxlength="2000" dir="auto" autocomplete="off" aria-describedby="note error"></textarea>
-        <p id="note"></p><p id="timer" hidden>Game timers keep running.</p>
+        <p id="note"></p><p id="timer" hidden></p>
         <p id="error" role="alert" hidden></p>
-        <button type="submit" id="send" class="action">Send feedback</button>
+        <button type="submit" id="send" class="action"></button>
       </form>
-      <section id="received" hidden><p role="status">Thanks for helping us improve the game.</p><button type="button" id="done" class="action">Done</button></section>
+      <section id="received" hidden><p role="status"></p><button type="button" id="done" class="action"></button></section>
     </dialog>`
     document.body.append(host)
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!
@@ -143,31 +146,44 @@ export function mountFeedback(config: FeedbackOptions) {
       draft: Report | null = null
     const type = () =>
       (form.elements.namedItem('category') as RadioNodeList).value as Report['type']
+    let reason: keyof SharedDictionary | undefined
+    function translate() {
+      dialog.lang = i18n.locale
+      dialog.dir = i18n.dir
+      $('#close').setAttribute('aria-label', t('closeFeedback'))
+      $('legend').textContent = t('feedbackQuestion')
+      $('#general').textContent = t('feedback')
+      $('#bug').textContent = t('bugReport')
+      $('label[for="message"]').textContent = t('yourMessage')
+      $('#timer').textContent = t('gameTimers')
+      $('#received p').textContent = t('thanks')
+      $('#done').textContent = t('done')
+      if (reason) error.textContent = t(reason)
+      refresh()
+    }
     function refresh() {
       const bug = type() === 'Bug report'
-      field.placeholder = bug
-        ? 'What were you trying to do? What happened instead?'
-        : 'What did you enjoy? What would you change?'
-      $('#note').textContent =
-        (bug
-          ? 'Includes your game mode, screen orientation and whether you’re using the app.'
-          : 'Includes the game and where you opened this form.') +
-        ' Please leave out personal details.'
-      send.textContent = busy ? 'Sending…' : bug ? 'Send report' : 'Send feedback'
+      $('#title').textContent = t(form.hidden ? 'messageSent' : 'sendFeedback')
+      field.placeholder = t(bug ? 'bugHint' : 'feedbackHint')
+      $('#note').textContent = t(bug ? 'bugPrivacy' : 'feedbackPrivacy')
+      send.textContent = t(busy ? 'sending' : bug ? 'sendReport' : 'sendFeedback')
       $('#timer').hidden = !running
     }
+    translate()
+    unsubscribe = i18n.subscribe(translate)
     function setBusy(value: boolean) {
       busy = value
       ;($('fieldset') as HTMLFieldSetElement).disabled = field.readOnly = send.disabled = busy
       refresh()
     }
-    function failed(reason: string) {
-      error.textContent = reason
+    function failed(key: keyof SharedDictionary) {
+      reason = key
+      error.textContent = t(key)
       error.hidden = false
     }
-    form.addEventListener('input', () => {
+    form.addEventListener('input', (event) => {
       error.hidden = true
-      refresh()
+      if (event.target !== field) refresh()
     })
     for (const name of [
       'keydown',
@@ -187,7 +203,7 @@ export function mountFeedback(config: FeedbackOptions) {
       if (busy) return
       const message = field.value.trim()
       if (!message) {
-        failed('Write a message first.')
+        failed('emptyMessage')
         field.focus()
         return
       }
@@ -213,21 +229,16 @@ export function mountFeedback(config: FeedbackOptions) {
         }
         const result = await submit(draft)
         if (result !== 200) {
-          failed(
-            result === 429
-              ? 'Please wait a moment before trying again.'
-              : 'Couldn’t send. Your message is here. Please try again.',
-          )
+          failed(result === 429 ? 'tryLater' : 'sendFailed')
           return
         }
         draft = null
         form.reset()
         form.hidden = true
-        $('#title').textContent = 'Message sent'
         $('#received').hidden = false
         if (dialog.open) $('#done').focus({ preventScroll: true })
       } catch {
-        failed('Couldn’t send. Check your connection and try again.')
+        failed('offlineError')
       } finally {
         setBusy(false)
       }
@@ -243,7 +254,6 @@ export function mountFeedback(config: FeedbackOptions) {
       if (form.hidden) {
         form.hidden = false
         $('#received').hidden = true
-        $('#title').textContent = 'Send feedback'
       }
       refresh()
       dialog.showModal()
@@ -254,6 +264,8 @@ export function mountFeedback(config: FeedbackOptions) {
   return {
     open,
     destroy() {
+      unsubscribe?.()
+      unsubscribe = undefined
       document.removeEventListener('click', handle)
       host?.shadowRoot?.querySelector('dialog')?.close()
       host?.remove()

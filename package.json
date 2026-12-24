@@ -56,6 +56,10 @@
     "./geo": {
       "types": "./dist/geo.d.ts",
       "import": "./dist/geo.js"
+    },
+    "./locales": {
+      "types": "./dist/locales.d.ts",
+      "import": "./dist/locales.js"
     }
   },
   "scripts": {
@@ -98,7 +102,12 @@
     "pwa",
     "typescript",
     "react",
-    "multiplayer"
+    "multiplayer",
+    "chatgpt-sites",
+    "cloudflare-workers",
+    "cloudflare-d1",
+    "i18n",
+    "localization"
   ],
   "repository": {
     "type": "git",

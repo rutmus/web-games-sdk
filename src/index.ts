@@ -1,3 +1,4 @@
+import { createI18n, type I18nOptions } from './i18n.js'
 import { mountViewport } from './viewport.js'
 import { mountInstaller } from './install.js'
 import { gameName, type InstallOptions } from './options.js'
@@ -18,6 +19,7 @@ export * from './feedback.js'
 export * from './viewport.js'
 export * from './install.js'
 export * from './client.js'
+export type { I18n, I18nOptions, Dictionary, PluralMessage, SharedDictionary } from './i18n.js'
 export type { InstallOptions } from './options.js'
 export interface GameConfig {
   id: string
@@ -25,6 +27,7 @@ export interface GameConfig {
   /** Save slots are prefixed with id, even when using a custom backend. */
   storage?: StorageBackend
   viewport?: boolean
+  i18n?: I18nOptions
   install?: Omit<InstallOptions, 'name'>
   feedback?: Omit<FeedbackOptions, 'name'>
   analytics?: MetricSink
@@ -38,6 +41,7 @@ export interface GameConfig {
 export function createGame(config: GameConfig) {
   const name = gameName(config.name)
   const storage = createStorage(config.id, config.storage)
+  const { i18n, restore } = createI18n(config.i18n, storage)
   const support = config.supportUrl ? supportLink(config.supportUrl, config.id) : undefined
   const catalog = config.catalogUrl ? gameLink(config.catalogUrl) : undefined
   function link(href?: string) {
@@ -66,13 +70,14 @@ export function createGame(config: GameConfig) {
   function init() {
     if (mounted || typeof document === 'undefined') return
     try {
+      restore()
       if (config.viewport !== false) cleanups.push(mountViewport())
       if (config.install) {
-        install = mountInstaller({ ...config.install, name })
+        install = mountInstaller({ ...config.install, name }, i18n)
         cleanups.push(install.destroy)
       }
       if (config.feedback) {
-        feedback = mountFeedback({ ...config.feedback, name })
+        feedback = mountFeedback({ ...config.feedback, name }, i18n)
         cleanups.push(feedback.destroy)
       }
       if (config.reportErrors)
@@ -91,6 +96,7 @@ export function createGame(config: GameConfig) {
     init,
     destroy,
     storage,
+    i18n,
     analytics,
     audio,
     install: { prompt: () => install?.install() },

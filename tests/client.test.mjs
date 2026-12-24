@@ -1,3 +1,4 @@
+import { en, he } from '../dist/locales.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
@@ -318,4 +319,90 @@ test('discovery module respects opt-in, cleans up listeners and restores a saved
   assert.equal(events.length, 3)
   assert.equal(w.localStorage.length, 0)
   again()
+})
+
+test('localized dialogs update in place and keep drafts, report fields and IDs stable', async (t) => {
+  const w = browser(t)
+  const calls = []
+  const game = createGame({
+    ...config,
+    feedback: {
+      icon: '/star.png',
+      submit: (input) => {
+        calls.push(input)
+        return calls.length === 1 ? 429 : 200
+      },
+    },
+    i18n: {
+      messages: { he: { ...he, installTitle: '<i>{name}</i>', sendFeedback: '<u>משוב</u>' } },
+    },
+  })
+  game.init()
+  await game.install.prompt()
+  const installer = document.querySelector('body>div').shadowRoot
+  game.i18n.setLocale('he')
+  assert.equal(installer.querySelector('dialog').dir, 'rtl')
+  assert.equal(installer.querySelector('h2').textContent, '<i>' + config.name + '</i>')
+  assert.equal(installer.querySelector('h2 i'), null)
+  assert.equal(installer.querySelector('button').textContent, he.gotIt)
+  installer.querySelector('dialog').close()
+
+  game.feedback.open('pause', true)
+  const root = document.querySelector('.ph-block').shadowRoot
+  const $ = (s) => root.querySelector(s)
+  assert.equal($('dialog').lang, 'he')
+  assert.equal($('dialog').dir, 'rtl')
+  assert.equal($('#title').textContent, '<u>משוב</u>')
+  assert.equal($('#title u'), null)
+  assert.equal($('#timer').textContent, he.gameTimers)
+  $('input[value="Bug report"]').click()
+  $('textarea').value = 'sample'
+  const submit = async () => {
+    $('form').dispatchEvent(new w.Event('submit', { cancelable: true }))
+    await tick()
+  }
+  await submit()
+  assert.equal($('#error').textContent, he.tryLater)
+  game.i18n.setLocale('en')
+  assert.equal($('dialog').dir, 'ltr')
+  assert.equal($('#send').textContent, 'Send report')
+  assert.equal($('#error').textContent, en.tryLater)
+  assert.equal($('textarea').value, 'sample')
+  await submit()
+  assert.equal(calls[0].type, 'Bug report')
+  assert.equal(calls[0].id, calls[1].id)
+  assert.equal($('#title').textContent, 'Message sent')
+  game.i18n.setLocale('he')
+  assert.equal($('#title').textContent, he.messageSent)
+  game.destroy()
+  game.i18n.setLocale('en')
+  assert.equal($('#title').textContent, he.messageSent)
+  assert.equal(installer.querySelector('dialog').dir, 'rtl')
+})
+
+test('auto locale reads browser preferences at init and explicit choices take priority', (t) => {
+  const w = browser(t)
+  Object.defineProperty(w.navigator, 'languages', { value: ['de-DE', 'he-IL'] })
+  const options = {
+    ...config,
+    viewport: false,
+    i18n: { locale: 'auto', messages: { he }, persist: true },
+  }
+  const first = createGame(options)
+  assert.equal(first.i18n.locale, 'en')
+  first.init()
+  assert.equal(first.i18n.locale, 'he')
+  assert.equal(w.localStorage.length, 0)
+  first.i18n.setLocale('en')
+  first.destroy()
+  const restored = createGame(options)
+  restored.init()
+  assert.equal(restored.i18n.locale, 'en')
+  restored.destroy()
+  w.localStorage.removeItem('demo:sdk.locale')
+  const manual = createGame(options)
+  manual.i18n.setLocale('en')
+  manual.init()
+  assert.equal(manual.i18n.locale, 'en')
+  manual.destroy()
 })
