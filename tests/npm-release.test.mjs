@@ -115,3 +115,32 @@ test('stop before the companion if npm never confirms the SDK', async () => {
   )
   assert.deepEqual(attempted, [pair[0]])
 })
+
+test('wait for delayed version and tag visibility without republishing', async () => {
+  const { read, send, calls } = registry()
+  let elapsed = 0
+  const stale = { versions: {}, 'dist-tags': { latest: '1.1.0' } }
+  await publishPair(
+    pair,
+    'latest',
+    (name) => {
+      const info = read(name)
+      if (name === pair[0].name && elapsed < 120_000) return stale
+      if (name === pair[1].name && elapsed < 240_000)
+        return { ...info, 'dist-tags': stale['dist-tags'] }
+      return info
+    },
+    (pkg, channel) => {
+      if (pkg === pair[1]) assert.ok(elapsed >= 120_000)
+      send(pkg, channel)
+    },
+    (ms) => {
+      elapsed += ms
+    },
+  )
+  assert.ok(elapsed >= 240_000)
+  assert.deepEqual(
+    calls,
+    pair.map((pkg) => pkg.name),
+  )
+})

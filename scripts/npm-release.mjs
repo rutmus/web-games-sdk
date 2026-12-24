@@ -106,11 +106,21 @@ export async function publishPair(
       continue
     }
     await send(pkg, channel)
-    for (let attempt = 0; ; attempt++) {
+    // npm can accept a publish minutes before all readers see the version and tag.
+    // Retry only the read. The archive must never be sent twice in this loop.
+    const interval = 10_000
+    const timeout = 5 * 60_000
+    for (let elapsed = 0; ; elapsed += interval) {
       const info = await lookup(pkg.name)
-      if (alreadyPublished(pkg, info, channel) && info['dist-tags'][channel] === pkg.version) break
-      if (attempt >= 12) throw Error('npm has not confirmed ' + label + ' on ' + channel)
-      await delay(5000)
+      if (
+        info.versions[pkg.version] &&
+        alreadyPublished(pkg, info, channel) &&
+        info['dist-tags'][channel] === pkg.version
+      )
+        break
+      if (elapsed >= timeout) throw Error('npm has not confirmed ' + label + ' on ' + channel)
+      if (elapsed % 60_000 === 0) console.log('Waiting for npm to confirm ' + label)
+      await delay(interval)
     }
     console.log('Verified new ' + label + ' on ' + channel)
   }
