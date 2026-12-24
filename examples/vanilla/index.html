@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#101632" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href="/star-192.png" />
+    <!-- demo-head -->
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #f6f7ff;
+        background: #101632;
+        font:
+          17px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        min-height: var(--game-height, 100dvh);
+        padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: clamp(14px, 3vh, 30px);
+        text-align: center;
+        background:
+          radial-gradient(1px 1px at 40px 22px, #a1c3ff 80%, transparent) 0 0/133px 143px,
+          radial-gradient(1px 1px at 36px 47px, #a1c3ff88 80%, transparent) 0 0/71px 111px,
+          radial-gradient(ellipse at 50% 47%, #283a74, transparent 68%);
+      }
+      button {
+        font: inherit;
+        background: #273870;
+        color: white;
+        border: 1px solid #647bb5;
+        border-radius: 16px;
+        padding: 11px 20px;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:hover {
+        filter: brightness(1.15);
+      }
+      button:focus-visible {
+        outline: 3px solid white;
+        outline-offset: 5px;
+      }
+      button:active {
+        transform: scale(0.95);
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(2.5rem, 8vw, 4.5rem);
+        line-height: 1.16;
+        letter-spacing: -0.06em;
+      }
+      header small {
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        font-weight: 700;
+        font-size: 0.78rem;
+        color: #a6d5ff;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        font-size: 1.2rem;
+      }
+      #collect {
+        display: grid;
+        place-items: center;
+        border: 1px solid #e9d58980;
+        border-radius: 50%;
+        background: radial-gradient(circle, #ffce632e, transparent 68%), #141e42;
+        width: clamp(128px, 28vh, 208px);
+        aspect-ratio: 1;
+        box-shadow:
+          0 0 0 9px #fff1,
+          0 16px 60px #06082555;
+        margin: 12px 0;
+      }
+      #collect::before {
+        content: '';
+        width: 82%;
+        aspect-ratio: 1;
+        background: linear-gradient(145deg, #fffbd3, #ffca48 66%);
+        clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+      }
+      small {
+        color: #c2cce6;
+        font-size: 0.92rem;
+      }
+      section {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+      .game-installed [data-install-game] {
+        display: none;
+      }
+    </style>
+    <script src="/game-viewport.js" defer></script>
+    <script src="/install-game.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>Web Games SDK · Vanilla JS</small>
+        <h1>Starlight</h1>
+      </header>
+      <button id="collect" aria-label="Collect a star"></button>
+      <output id="score" aria-live="polite"></output>
+      <section>
+        <button data-install-game>Install</button
+        ><button data-player-feedback="demo">Try feedback</button>
+      </section>
+      <small>Tap the star to score. This demo discards feedback.</small>
+    </main>
+    <script type="module" src="/game.js"></script>
+  </body>
+</html>
