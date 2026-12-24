@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
@@ -158,6 +166,14 @@ try {
     '--check',
   ])
   console.log('Verified the short package, pinned SDK, shared exports, declarations and CLI.')
+
+  // Deliver the exact tarballs that passed the offline installation checks.
+  const output = process.env.RELEASE_OUTPUT_DIR
+  if (output) {
+    mkdirSync(output, { recursive: true })
+    copyFileSync(join(tmp, pack.filename), join(output, 'sdk.tgz'))
+    copyFileSync(join(tmp, short.filename), join(output, 'companion.tgz'))
+  }
 } finally {
   rmSync(tmp, { recursive: true, force: true })
 }

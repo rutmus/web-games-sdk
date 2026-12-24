@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — 2026-12-24
+
+- Publish both npm packages from the same GitHub Release, using one version and npm Trusted Publishing.
+- Verify the two archives before publication and check their integrity on npm. A retry can complete an interrupted release.
+- Update the installation and release guides. The SDK API is unchanged.
+
 ## 0.4.0 — 2026-12-24
 
 First public release on [npm](https://www.npmjs.com/package/@rutmus/web-games-sdk/v/0.4.0) · [Source](https://github.com/rutmus/web-games-sdk/tree/e27600fb866c7020ec54c82542167aa9117652d6)
