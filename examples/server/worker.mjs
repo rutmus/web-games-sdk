@@ -2,7 +2,12 @@ import { d1Rooms, roomHandler } from '@rutmus/web-games-sdk/server'
 
 // The host authenticates users. Never trust a seat sent by a browser.
 export function counter(db, authorize) {
-  return roomHandler(d1Rooms(db), {
+  return counterWithStore(d1Rooms(db), authorize)
+}
+
+// The browser demonstration reuses these rules with an in-memory store.
+export function counterWithStore(store, authorize) {
+  return roomHandler(store, {
     authorize,
     view: (state) => ({ count: state.count }),
     move(state, seat, action) {

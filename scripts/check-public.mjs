@@ -44,7 +44,7 @@ function sources() {
     return readdirSync('.', { recursive: true, withFileTypes: true })
       .filter((d) => d.isFile())
       .map((d) => d.parentPath + '/' + d.name)
-      .filter((p) => !/(?:^|\/)(?:node_modules|\.git|dist|generated)\//.test(p))
+      .filter((p) => !/(?:^|\/)(?:node_modules|\.git|dist|generated|_site)\//.test(p))
   }
 }
 

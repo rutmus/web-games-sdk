@@ -16,6 +16,21 @@ Run `npm run hello`, `npm run demo` or `npm run demo -- --react` and open [local
 
 Use `npm test` for the test suite or `npm run coverage` to include per-module line, branch and function coverage. CI runs the latter through `npm run check`. The report covers the compiled ESM modules under `dist`. It excludes duplicate browser bundles, build scripts, examples and test code. Tests still exercise the browser bundle and playable example directly.
 
+## Example gallery
+
+The [live gallery](https://rutmus.github.io/web-games-sdk/) uses the examples in this checkout. To preview all four at the root of a local HTTP server, run these commands after `npm ci`.
+
+```sh
+PAGES_BASE=/ npm run build:pages
+python3 -m http.server 4318 --bind 127.0.0.1 --directory _site
+```
+
+Open [the local gallery](http://127.0.0.1:4318). The counter simulates the player and spectator using `memoryRooms()` in one tab. It needs no database or credentials. Both Starlight builds have their own manifest, icons and service worker scope.
+
+For GitHub Pages, run `npm run build:pages` without the local override. The build recreates `_site/` for the repository path (`/web-games-sdk/` by default). CI checks the published paths, assets and manifest scopes. Generated files stay out of `main` and the npm package.
+
+Maintainers publish from the root of the dedicated `gh-pages` branch. After an example or SDK change, build from the reviewed `main` commit, replace the generated site on that branch with the **contents** of `_site/` including `.nojekyll`, review the diff and push it. Check the Pages deployment in Actions and try each README link.
+
 ## Where changes belong
 
 | Directory  | Contents                                                  |

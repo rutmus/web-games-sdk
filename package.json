@@ -70,7 +70,8 @@
     "prepublishOnly": "npm run check",
     "demo": "npm run build && node scripts/demo.mjs",
     "coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include=\"dist/*.js\" --test-coverage-exclude=\"dist/*.global.js\" tests/*.test.mjs",
-    "hello": "npm run build && node scripts/demo.mjs --hello"
+    "hello": "npm run build && node scripts/demo.mjs --hello",
+    "build:pages": "npm run build && node scripts/build-pages.mjs"
   },
   "peerDependencies": {
     "react": ">=18"
