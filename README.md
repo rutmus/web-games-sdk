@@ -18,6 +18,8 @@ npm install @rutmus/web-games-sdk
 
 The [npm package](https://www.npmjs.com/package/@rutmus/web-games-sdk) includes TypeScript declarations, browser bundles and the `web-games-sdk` CLI. React is optional. [Start with a save slot](#start-with-a-save-slot) or [add a language switcher](#share-translations-across-games).
 
+For new projects, use the scoped name above. If you prefer shorter imports such as `web-games-sdk/server`, run `npm install web-games-sdk` instead. The official [short package](https://www.npmjs.com/package/web-games-sdk) installs the exact matching version of `@rutmus/web-games-sdk`.
+
 ## [Play the examples](https://rutmus.github.io/web-games-sdk/)
 
 Open a demo in your browser. No clone, build or account required.
