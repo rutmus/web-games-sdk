@@ -12,6 +12,7 @@ import {
   guestId,
   createAudio,
 } from '../dist/index.js'
+import { mountDiscovery } from '../dist/discovery.js'
 import { posthog, createSurvey } from '../dist/posthog.js'
 import { setImmediate as tick } from 'node:timers/promises'
 
@@ -33,6 +34,9 @@ function browser(t, path = '/') {
     'history',
     'navigator',
     'Element',
+    'AbortController',
+    'HTMLInputElement',
+    'localStorage',
     'innerWidth',
     'innerHeight',
   ])
@@ -283,4 +287,35 @@ test('audio is lazy and fails closed without a browser audio API', async () => {
   assert.equal(await audio.unlock(), false)
   assert.equal(audio.play({}), undefined)
   await audio.destroy()
+})
+
+test('discovery module respects opt-in, cleans up listeners and restores a saved choice', (t) => {
+  const w = browser(t)
+  const config = { id: 'demo', url: w.location.origin, token: 'phc_' + 'example' }
+  const events = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    events.push(JSON.parse(init.body).event)
+    return Response.json({})
+  })
+  const box = document.createElement('input')
+  box.type = 'checkbox'
+  box.dataset.gameStats = ''
+  document.body.append(box)
+  const stop = mountDiscovery(config)
+  assert.equal(events.length, 0)
+  box.click()
+  w.dispatchEvent(new w.Event('game:start'))
+  w.dispatchEvent(new w.Event('game:start'))
+  assert.deepEqual(events, ['$pageview', 'game_started'])
+  stop()
+  box.click()
+  assert.equal(box.checked, false)
+  const again = mountDiscovery(config)
+  assert.equal(box.checked, true)
+  assert.deepEqual(events, ['$pageview', 'game_started', '$pageview'])
+  box.click()
+  w.dispatchEvent(new w.Event('game:start'))
+  assert.equal(events.length, 3)
+  assert.equal(w.localStorage.length, 0)
+  again()
 })
