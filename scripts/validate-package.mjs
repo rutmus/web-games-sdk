@@ -28,6 +28,8 @@ try {
   }
   for (const key of [
     'dist/index.global.js',
+    'dist/locales.global.js',
+    'docs/localization.md',
     'dist/install.global.js',
     'dist/viewport.global.js',
     'scripts/cli.mjs',
@@ -41,7 +43,7 @@ try {
   for (const path of paths)
     assert.match(
       path,
-      /^(?:dist\/[a-z]+(?:\.global\.js|\.js|\.d\.ts)|scripts\/cli\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
+      /^(?:dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/cli\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
       path,
     )
   writeFileSync(join(tmp, 'package.json'), JSON.stringify({ private: true, type: 'module' }))
@@ -66,13 +68,16 @@ try {
       '-e',
       `
     import {createGame} from '@rutmus/web-games-sdk'
+    import {he} from '@rutmus/web-games-sdk/locales'
     import {memoryRooms} from '@rutmus/web-games-sdk/server'
     import {posthog} from '@rutmus/web-games-sdk/posthog'
     import {manifest} from '@rutmus/web-games-sdk/pwa'
     import {gameSeo} from '@rutmus/web-games-sdk/seo'
     import {gameProfile} from '@rutmus/web-games-sdk/geo'
     import {discoveryScript} from '@rutmus/web-games-sdk/discovery'
-    createGame({id:'example',name:'Example'}).destroy()
+    const game=createGame({id:'example',name:'Example',i18n:{messages:{he}}})
+    if(!game.i18n.setLocale('he')||game.i18n.t('play')!==he.play)process.exit(1)
+    game.destroy()
     if(!memoryRooms()||!posthog||!manifest||!gameSeo||!gameProfile||!discoveryScript)process.exit(1)
   `,
     ],

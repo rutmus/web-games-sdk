@@ -1,9 +1,16 @@
+import { he } from '../dist/locales.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createElement as h, StrictMode, act } from 'react'
+import { createElement as h, StrictMode, act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { JSDOM } from 'jsdom'
-import { GameProvider, InstallButton, FeedbackButton } from '../dist/react.js'
+import {
+  GameProvider,
+  InstallButton,
+  FeedbackButton,
+  LanguageSelect,
+  useI18n,
+} from '../dist/react.js'
 
 test('React StrictMode cleans up and remounts both dialog controllers', async (t) => {
   const dom = new JSDOM('<main></main>', { url: 'https://example.test/?install=1&room=ABC#invite' })
@@ -61,4 +68,69 @@ test('React StrictMode cleans up and remounts both dialog controllers', async (t
   assert.equal(document.querySelector('.ph-block').shadowRoot.querySelector('dialog').open, true)
   await act(async () => root.unmount())
   assert.equal(document.querySelectorAll('body>div').length, 0)
+})
+
+test('LanguageSelect updates hooks and default buttons without resetting custom controls', async (t) => {
+  const dom = new JSDOM('<main></main>', { url: 'https://example.test/' })
+  const originals = new Map()
+  for (const [key, value] of Object.entries({
+    window: dom.window,
+    document: dom.window.document,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  })) {
+    originals.set(key, Object.getOwnPropertyDescriptor(globalThis, key))
+    Object.defineProperty(globalThis, key, { value, configurable: true })
+  }
+  const root = createRoot(document.querySelector('main'))
+  t.after(async () => {
+    await act(async () => root.unmount())
+    dom.window.close()
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else delete globalThis[key]
+    }
+  })
+  const config = { id: 'taps', name: 'Taps', viewport: false, i18n: { messages: { he } } }
+  function Score() {
+    const { locale, dir, t } = useI18n()
+    const [count, add] = useState(0)
+    return h(
+      'button',
+      { lang: locale, dir, onClick: () => add(count + 1) },
+      t('score') + ' ' + count,
+    )
+  }
+  await act(async () =>
+    root.render(
+      h(
+        StrictMode,
+        null,
+        h(
+          GameProvider,
+          { config },
+          h(LanguageSelect),
+          h(Score),
+          h(InstallButton),
+          h(FeedbackButton),
+          h(InstallButton, null, 'Custom'),
+        ),
+      ),
+    ),
+  )
+  const select = document.querySelector('select')
+  const buttons = document.querySelectorAll('button')
+  assert.equal(select.options.length, 2)
+  assert.equal(select.value, 'en')
+  await act(async () => buttons[0].click())
+  await act(async () => {
+    select.value = 'he'
+    select.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+  })
+  assert.equal(select.getAttribute('aria-label'), he.language)
+  assert.equal(buttons[0].dir, 'rtl')
+  assert.equal(buttons[0].lang, 'he')
+  assert.deepEqual(
+    [...buttons].map((b) => b.textContent),
+    [he.score + ' 1', he.installGame, he.feedback, 'Custom'],
+  )
 })

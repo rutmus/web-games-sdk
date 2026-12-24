@@ -5,83 +5,137 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Room counter · Web Games SDK</title>
     <style>
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
         display: grid;
         place-items: center;
         min-height: 100dvh;
         background: radial-gradient(ellipse at center, #243364, #101632 75%);
-        font: 1.05rem/1.55 system-ui;
+        font: 1rem/1.5 system-ui;
         color: #f9fbff;
-        text-align: center;
       }
       main {
         width: min(92%, 32rem);
-        padding-block: 4rem;
+        padding-block: 4rem 1.6rem;
       }
       h1 {
-        font-size: clamp(2.2rem, 8vw, 3.4rem);
+        font-size: clamp(2rem, 7vw, 2.9rem);
         letter-spacing: -0.05em;
         line-height: 1.1;
-        margin: 0.65rem 0;
+        margin: 0.45rem 0;
       }
-      small {
+      small,
+      dt {
         color: #99e6d9;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
+        font-size: 0.75rem;
         font-weight: 750;
       }
       p {
         color: #d3dcf4;
-        margin: 0.7rem auto;
-        max-width: 36ch;
+        margin: 0.6rem 0;
       }
-      output {
-        display: block;
-        font: bold 5rem/1.4 system-ui;
+      dl {
+        display: flex;
+        text-align: center;
+        margin: 1.1rem 0;
+        padding: 0.8rem 0;
+        border: 1px solid #6376aa;
+        border-radius: 1rem;
+        background: #10193788;
+      }
+      dl div {
+        flex: 1;
+      }
+      dl div + div {
+        border-left: 1px solid #6376aa;
+      }
+      dd {
+        margin: 0.25rem 0 0;
+        font-size: 2.6rem;
+        line-height: 1;
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
         color: #fff1cd;
       }
       section {
-        display: flex;
-        gap: 0.7rem;
-        flex-wrap: wrap;
-        justify-content: center;
+        display: grid;
+        gap: 0.6rem;
       }
       button {
         font: inherit;
-        font-weight: 600;
         cursor: pointer;
         border-radius: 1rem;
         border: 1px solid #7890c8;
         background: #23336a;
         color: white;
-        padding: 0.8rem 1rem;
+        padding: 0.65rem 1rem;
         touch-action: manipulation;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        text-align: left;
+      }
+      button span {
+        font-weight: bold;
+        flex: 1;
+      }
+      button em {
+        font-size: 0.85rem;
+        font-style: normal;
       }
       #add {
-        display: block;
-        flex-basis: 100%;
         background: #ffcf72;
         color: #161f43;
-        border: 0;
-        font-weight: bold;
+        border-color: transparent;
       }
       button:disabled {
-        opacity: 0.5;
+        opacity: 0.58;
         cursor: default;
       }
       button:focus-visible {
         outline: 3px solid white;
         outline-offset: 3px;
       }
+      button:enabled:hover {
+        filter: brightness(1.1);
+      }
       button:enabled:active {
         transform: scale(0.98);
       }
+      aside {
+        margin-top: 1rem;
+        padding: 0.9rem 1rem;
+        background: #101937;
+        border-radius: 1rem;
+      }
+      #request {
+        font-size: 0.93rem;
+        color: #f9fbff;
+        margin: 0;
+      }
       [role='status'] {
-        margin-top: 1.35rem;
+        margin: 0.3rem 0 0;
         color: #abf6e2;
-        min-height: 3.2em;
+        min-height: 3em;
+      }
+      footer {
+        margin-top: 1rem;
+        font-size: 0.85rem;
+        color: #c2cdeb;
+      }
+      @media (max-width: 400px) {
+        button {
+          gap: 0.5rem;
+          padding: 0.7rem;
+        }
+        button em {
+          font-size: 0.78rem;
+        }
       }
     </style>
   </head>
@@ -89,14 +143,35 @@
     <main>
       <small>In-browser simulation</small>
       <h1>Room counter</h1>
-      <p>Play both sides of a room. Everything stays in this tab and resets on reload.</p>
-      <output aria-label="Count">0</output>
-      <section>
-        <button id="add">Add 1 as player</button>
-        <button id="watch">Try as spectator</button>
-        <button id="stale" disabled>Replay old move</button>
+      <p>
+        One room, one shared score. Only the player can score. Each accepted move advances the
+        version, so sending the same move twice earns just one point.
+      </p>
+      <dl>
+        <div>
+          <dt>Score</dt>
+          <dd><output aria-label="Score">0</output></dd>
+        </div>
+        <div>
+          <dt>Room version</dt>
+          <dd id="version">0</dd>
+        </div>
+      </dl>
+      <section aria-label="Try these moves in order">
+        <button id="add"><span>1. Add 1 as player</span><em>Current version</em></button>
+        <button id="watch"><span>2. Try as spectator</span><em>Read only</em></button>
+        <button id="stale" disabled><span>3. Replay old move</span><em>Old version</em></button>
       </section>
-      <p role="status">Add a point, then try replaying that move.</p>
+      <aside aria-live="polite">
+        <p id="request">You read the room at version 0.</p>
+        <p role="status">
+          Start with the player. Then try the other two moves and watch the score.
+        </p>
+      </aside>
+      <footer>
+        You control both roles in this tab. Reload to reset. A real server would identify each
+        player and share the room across devices.
+      </footer>
     </main>
     <script type="module" src="game.js"></script>
   </body>

@@ -1,0 +1,110 @@
+# Languages and shared vocabulary
+
+[Play Starlight](https://rutmus.github.io/web-games-sdk/react/) and change the language between taps. The score survives the switch. The [game dictionary](https://github.com/rutmus/web-games-sdk/blob/main/examples/react/messages.ts) adds the star button, the count and a note. The SDK supplies the rest of the controls.
+
+## Choose languages
+
+English (`en`) is included in the core. Import the packs you use from `@rutmus/web-games-sdk/locales`.
+
+| Code | Language | Code | Language  |
+| ---- | -------- | ---- | --------- |
+| `en` | English  | `he` | עברית     |
+| `ar` | العربية  | `es` | Español   |
+| `de` | Deutsch  | `fr` | Français  |
+| `ja` | 日本語   | `pt` | Português |
+
+Each pack covers 48 game terms and 25 dialog messages. Browse the [English keys](https://github.com/rutmus/web-games-sdk/blob/main/src/i18n.ts) and [additional packs](https://github.com/rutmus/web-games-sdk/blob/main/src/locales.ts). Use `t('play')`, `t('settings')`, `t('yourTurn')` or any key you supply. Dictionaries are local data. The SDK never sends text to a translation service.
+
+```ts
+import { createGame } from '@rutmus/web-games-sdk'
+import { es, he } from '@rutmus/web-games-sdk/locales'
+
+const game = createGame({
+  id: 'garden',
+  name: 'Garden',
+  i18n: {
+    locale: 'auto',
+    fallback: 'en',
+    persist: true,
+    messages: {
+      en: {
+        play: 'Plant a seed',
+        harvest: { one: '{count} apple', other: '{count} apples' },
+      },
+      es: {
+        ...es,
+        play: 'Plantar una semilla',
+        harvest: { one: '{count} manzana', other: '{count} manzanas' },
+      },
+      he: {
+        ...he,
+        play: 'נטיעת זרע',
+        harvest: { one: 'תפוח אחד', other: '{count} תפוחים' },
+      },
+      'es-MX': { play: 'Sembrar una semilla' },
+      it: { play: 'Pianta un seme' },
+    },
+  },
+})
+game.init()
+const { i18n } = game
+```
+
+The spread includes a shared dictionary. Keys after it override that game's wording. English overrides merge with the core. Add another language with its own tag and messages, as with Italian above. No changes to the SDK are needed.
+
+## Switch and redraw
+
+`i18n.locales` lists the configured tags including English. Call `setLocale(tag)` from your menu. It returns false for an invalid or unavailable language and leaves the current choice intact. `subscribe` returns a function to remove your listener. Initial rendering is up to the game.
+
+```js
+// The page has a <main> with a <select>, a play <button> and an <output>.
+const root = document.querySelector('main')
+const picker = root.querySelector('select')
+for (const tag of i18n.locales) {
+  const label = new Intl.DisplayNames([tag], { type: 'language' }).of(tag)
+  picker.add(new Option(label, tag))
+}
+function render() {
+  root.lang = i18n.locale
+  root.dir = i18n.dir
+  picker.value = i18n.locale
+  picker.setAttribute('aria-label', i18n.t('language'))
+  root.querySelector('button').textContent = i18n.t('play')
+  root.querySelector('output').textContent = i18n.t('harvest', { count: 3 })
+}
+picker.onchange = () => i18n.setLocale(picker.value)
+const unsubscribe = i18n.subscribe(render)
+render()
+
+// When the game unmounts, call unsubscribe() and game.destroy().
+```
+
+For a plain HTML project, load `dist/index.global.js` and `dist/locales.global.js` in order. Use `WebGamesSDK.createGame` and `WebGamesLocales.he` in place of imports. The second script contains every language. The CLI's standalone install and feedback scripts default to English. For a shared live switcher, configure the dialogs on the same `createGame` instance.
+
+The SDK's install and feedback dialogs follow the current language and direction. Existing drafts, retry IDs and report categories survive a switch. The host controls the language of its own content, browser-native prompts and static assets such as the manifest. Set `lang` and `dir` on your game container. Prefer CSS logical properties such as `margin-inline-start` so the layout can mirror.
+
+## React
+
+Render this inside a `GameProvider` with a stable config object. The [example](https://github.com/rutmus/web-games-sdk/blob/main/examples/react/main.tsx) keeps its score in React state. Changing the locale triggers a render without recreating the game.
+
+```tsx
+import { LanguageSelect, useI18n } from '@rutmus/web-games-sdk/react'
+
+export function Menu() {
+  const { t, locale, dir } = useI18n()
+  return (
+    <section lang={locale} dir={dir}>
+      <LanguageSelect />
+      <button>{t('play')}</button>
+    </section>
+  )
+}
+```
+
+## Lookup and storage
+
+- Without configuration the language is English. `locale` chooses an initial language. With `'auto'`, `game.init()` tries browser preferences in order. Before mounting, server rendering uses the configured fallback.
+- With `persist: true`, a previously selected, still supported language takes precedence at initialization. Only an explicit `setLocale` writes the `sdk.locale` slot in the game's storage. A blocked or corrupt store does not prevent switching.
+- Language tags use BCP 47 spelling such as `es-MX`. Lookup tries the selected tag, its parents, the fallback and its parents, then English. A missing key returns the key itself. Invalid dictionary tags throw during construction.
+- Pass named values such as `t('greeting', { name: 'Sam' })` for `Hello, {name}!`. Use text nodes or ordinary React children. No HTML is required. Unfilled placeholders stay visible.
+- Plural entries require `other` and can include `zero`, `one`, `two`, `few` and `many`. Pass a numeric `count`. The language of the matched message determines its plural rule, and the selected locale formats the numbers.

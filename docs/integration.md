@@ -12,6 +12,7 @@ Only `id` and `name` are required by `createGame`.
 | `name`         | Display name of up to 100 characters. Names appear as text in the dialogs.                                                                     |
 | `viewport`     | Defaults to true. Set false if the game manages its own viewport.                                                                              |
 | `storage`      | Optional synchronous backend implementing `getItem`, `setItem` and `removeItem`. Defaults to localStorage.                                     |
+| `i18n`         | Optional [language settings](localization.md) for dictionaries, locale detection, fallback and remembering a choice.                           |
 | `install`      | Requires a same-origin `icon` path. Supply `worker` only to register an existing worker. Accepts `accent` and `panel` hex colors.              |
 | `feedback`     | Requires `icon` and `submit`. Optional style fields are `accent`, `panel`, `ink`, `edge` in pixels, `font`, `headingFont` and `headingWeight`. |
 | `analytics`    | A callback receiving `{ event, id, properties }` after opt-in. Omit to disable metrics.                                                        |
