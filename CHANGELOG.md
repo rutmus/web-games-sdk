@@ -1,12 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-24
 
-- Add optional language packs, per-game messages, plurals and live locale switching. The React integration includes `LanguageSelect` and `useI18n()`.
-- Localize the SDK install and feedback dialogs. When using generated feedback, deploy the new `game-i18n.mjs` helper with the other generated files.
-- Demonstrate eight languages in Starlight and show how player roles and move versions affect the room counter.
-
-## 0.4.0 — Initial open-source edition
+First public release on [npm](https://www.npmjs.com/package/@rutmus/web-games-sdk/v/0.4.0) · [Source](https://github.com/rutmus/web-games-sdk/tree/e27600fb866c7020ec54c82542167aa9117652d6)
 
 - Expose the browser, React, server, PWA, search, game information, discovery and PostHog modules under `@rutmus/web-games-sdk`.
 - Add configurable storage and catalog navigation. Each game supplies its own branding, links, endpoints and provider settings.
@@ -14,5 +10,6 @@
 - Keep device details out of general feedback. Restrict room and feedback requests to the same origin.
 - Support custom discovery ingestion origins, listener cleanup and checks for leftover measurement scripts.
 - Include runnable demos, MIT terms, contribution and security policies, CI and an offline package installation check.
-
-This version identifies the source tree. Registry publication is a separate step.
+- Add optional language packs, per-game messages, plurals and live locale switching. The React integration includes `LanguageSelect` and `useI18n()`.
+- Localize the SDK install and feedback dialogs. When using generated feedback, deploy the new `game-i18n.mjs` helper with the other generated files.
+- Demonstrate eight languages in Starlight and show how player roles and move versions affect the room counter.
