@@ -12,7 +12,9 @@ npm run check
 npm run format:check
 ```
 
-Run `npm run demo` or `npm run demo -- --react` and open [localhost](http://127.0.0.1:4318). The demos use the same port. Stop one before starting the other.
+Run `npm run hello`, `npm run demo` or `npm run demo -- --react` and open [localhost](http://127.0.0.1:4318). The demos use the same port. Stop one before starting the other.
+
+Use `npm test` for the test suite or `npm run coverage` to include per-module line, branch and function coverage. CI runs the latter through `npm run check`. The report covers the compiled ESM modules under `dist`. It excludes duplicate browser bundles, build scripts, examples and test code. Tests still exercise the browser bundle and playable example directly.
 
 ## Where changes belong
 

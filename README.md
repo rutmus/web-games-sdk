@@ -6,7 +6,9 @@ Add local saves, an install button, player feedback and multiplayer rooms to a b
 
 The core has zero runtime dependencies. A minimal game makes no SDK network requests and writes nothing to storage on startup. You supply the game ID, artwork, destinations and any optional services. No SDK account is required.
 
-## Try it locally
+## Play Hello, World!
+
+Build a one-button reaction game with the SDK. Wait for the planet to say **Hello!**, tap it and see if you can beat your best time. The [implementation walkthrough](https://github.com/rutmus/web-games-sdk/tree/main/examples/hello-world) explains how a single HTML file handles initialization, screen sizing, local saves and cleanup.
 
 Use Node.js 22.13+ and npm.
 
@@ -14,10 +16,18 @@ Use Node.js 22.13+ and npm.
 git clone https://github.com/rutmus/web-games-sdk.git
 cd web-games-sdk
 npm ci
-npm run demo
+npm run hello
 ```
 
-Open [the demo](http://127.0.0.1:4318), tap the star, then open the install and feedback controls. Stop the server and run `npm run demo -- --react` to try the React version. Both demos discard feedback. The React demo saves your score locally.
+Open [the local game](http://127.0.0.1:4318) and read the [source](https://github.com/rutmus/web-games-sdk/blob/main/examples/hello-world/index.html). Stop the server before switching examples.
+
+| Command                   | Example             | What to try                                                          |
+| ------------------------- | ------------------- | -------------------------------------------------------------------- |
+| `npm run hello`           | Hello, World!       | Tap early, then finish a round and reload to check the saved record. |
+| `npm run demo`            | Starlight, plain JS | Try the standalone install and feedback controls.                    |
+| `npm run demo -- --react` | Starlight, React    | Collect stars and reload to see local saves through `useGame()`.     |
+
+The Starlight demos discard feedback.
 
 ## Install from source
 
@@ -135,4 +145,4 @@ For standalone install, viewport and feedback scripts, see the [static build gui
 - [Search, FAQs and referral measurement](docs/search.md)
 - [Vanilla JS](https://github.com/rutmus/web-games-sdk/tree/main/examples/vanilla), [React](https://github.com/rutmus/web-games-sdk/tree/main/examples/react) and [server](https://github.com/rutmus/web-games-sdk/blob/main/examples/server/worker.mjs) examples
 
-Run `npm run check` to build the SDK, test it, compile the examples and install the packed result in a clean consumer. See [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), the [changelog](CHANGELOG.md) and the [MIT license](LICENSE).
+Run `npm run coverage` for line, branch and function coverage of the compiled SDK modules. `npm run check` also verifies the examples and installs the packed result in a clean consumer. See [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), the [changelog](CHANGELOG.md) and the [MIT license](LICENSE).

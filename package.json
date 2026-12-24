@@ -61,14 +61,16 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "check": "npm test && npm run check:examples && npm run check:public && npm run check:package",
-    "check:examples": "tsc -p examples/react && node scripts/demo.mjs --check && node scripts/demo.mjs --react --check",
+    "check": "npm run coverage && npm run check:examples && npm run check:public && npm run check:package",
+    "check:examples": "tsc -p examples/react && node scripts/demo.mjs --check && node scripts/demo.mjs --react --check && node scripts/demo.mjs --hello --check",
     "check:public": "node scripts/check-public.mjs",
     "check:package": "node scripts/validate-package.mjs",
     "format:check": "prettier --check src scripts tests examples docs *.md",
     "prepack": "npm run build",
     "prepublishOnly": "npm run check",
-    "demo": "npm run build && node scripts/demo.mjs"
+    "demo": "npm run build && node scripts/demo.mjs",
+    "coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include=\"dist/*.js\" --test-coverage-exclude=\"dist/*.global.js\" tests/*.test.mjs",
+    "hello": "npm run build && node scripts/demo.mjs --hello"
   },
   "peerDependencies": {
     "react": ">=18"

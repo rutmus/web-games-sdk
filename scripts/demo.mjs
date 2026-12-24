@@ -5,42 +5,55 @@ import { execFileSync } from 'node:child_process'
 import { build } from 'esbuild'
 import { deflateSync } from 'node:zlib'
 import { crc32 } from 'node:zlib'
-const root = 'examples/vanilla/'
-const out = root + 'generated/'
-execFileSync(process.execPath, ['scripts/cli.mjs', root + 'game.json', out])
-const react = process.argv.includes('--react')
-const view = readFileSync(root + 'index.html', 'utf8').replace('<!-- demo-head -->', () =>
-  readFileSync(out + 'game-head.html', 'utf8'),
-)
-const files = new Map()
-for (const f of [
-  'site.webmanifest',
-  'game-sw.js',
-  'game-viewport.js',
-  'install-game.js',
-  'game-feedback.mjs',
-  'game-options.mjs',
-])
-  files.set('/' + f, readFileSync(out + f))
-if (react) {
-  const result = await build({
-    entryPoints: ['examples/react/main.tsx'],
-    bundle: true,
-    write: false,
-    format: 'esm',
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"production"' },
-  })
-  files.set('/game.js', result.outputFiles[0].contents)
-  files.set(
-    '/',
-    view
-      .replace(/<script\s+src="\/(?:game-viewport|install-game)\.js"[^>]*><\/script>/g, '')
-      .replace(/<main>[\s\S]*?<\/main>/, '<div id="root"></div>'),
+
+const files = process.argv.includes('--hello')
+  ? new Map([
+      ['/', readFileSync('examples/hello-world/index.html')],
+      ['/dist/index.global.js', readFileSync('dist/index.global.js')],
+    ])
+  : await starlight()
+
+async function starlight() {
+  const root = 'examples/vanilla/'
+  const out = root + 'generated/'
+  execFileSync(process.execPath, ['scripts/cli.mjs', root + 'game.json', out])
+  const react = process.argv.includes('--react')
+  const view = readFileSync(root + 'index.html', 'utf8').replace('<!-- demo-head -->', () =>
+    readFileSync(out + 'game-head.html', 'utf8'),
   )
-} else {
-  files.set('/game.js', readFileSync(root + 'game.js'))
-  files.set('/', view)
+  const files = new Map()
+  for (const f of [
+    'site.webmanifest',
+    'game-sw.js',
+    'game-viewport.js',
+    'install-game.js',
+    'game-feedback.mjs',
+    'game-options.mjs',
+  ])
+    files.set('/' + f, readFileSync(out + f))
+  if (react) {
+    const result = await build({
+      entryPoints: ['examples/react/main.tsx'],
+      bundle: true,
+      write: false,
+      format: 'esm',
+      jsx: 'automatic',
+      define: { 'process.env.NODE_ENV': '"production"' },
+    })
+    files.set('/game.js', result.outputFiles[0].contents)
+    files.set(
+      '/',
+      view
+        .replace(/<script\s+src="\/(?:game-viewport|install-game)\.js"[^>]*><\/script>/g, '')
+        .replace(/<main>[\s\S]*?<\/main>/, '<div id="root"></div>'),
+    )
+  } else {
+    files.set('/game.js', readFileSync(root + 'game.js'))
+    files.set('/', view)
+  }
+
+  for (const size of [192, 512]) files.set('/star-' + size + '.png', icon(size))
+  return files
 }
 // Two local PWA icons, rendered as a four-point star without third-party assets.
 function word(value) {
@@ -66,7 +79,6 @@ function icon(size) {
     chunk('IEND', Buffer.alloc(0)),
   ])
 }
-for (const size of [192, 512]) files.set('/star-' + size + '.png', icon(size))
 if (process.argv.includes('--check')) {
   console.log('Demo compiled and assets ready.')
   process.exit(0)
