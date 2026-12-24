@@ -1,5 +1,7 @@
 # Web Games SDK
 
+[![npm version](https://img.shields.io/npm/v/@rutmus/web-games-sdk)](https://www.npmjs.com/package/@rutmus/web-games-sdk)
+
 Add language switching, local saves, an install button, player feedback and multiplayer rooms to a browser game.
 
 **Designed for [ChatGPT Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites) and the Cloudflare stack** ([Workers](https://developers.cloudflare.com/workers/runtime-apis/handlers/fetch/) and [D1](https://developers.cloudflare.com/d1/worker-api/)). You can also serve games from static HTTPS hosting. For multiplayer on another stack, connect a Fetch-compatible route and a database through the [room store interface](docs/rooms.md).
