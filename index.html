@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101632" />
+    <title>Playable examples · Web Games SDK</title>
+    <meta
+      name="description"
+      content="Play a reaction game, compare JavaScript and React, and try room rules in the browser. Each example links to its source."
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #fff9ea;
+        background: radial-gradient(ellipse at 15% 0, #243569, transparent 62%), #101632;
+        min-height: 100vh;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      header,
+      main,
+      footer {
+        width: min(92%, 62rem);
+        margin: auto;
+      }
+      header,
+      footer,
+      nav,
+      a {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+        padding: 1.4rem 0;
+      }
+      header {
+        border-bottom: 1px solid #ffffff26;
+      }
+      a {
+        color: inherit;
+        font-weight: 650;
+        text-underline-offset: 4px;
+        padding: 0.65rem 0;
+      }
+      header a {
+        text-decoration: none;
+      }
+      header a:first-child {
+        letter-spacing: -0.035em;
+        font-size: 1.13rem;
+      }
+      header a:last-child,
+      nav a + a {
+        color: #c6d6ff;
+        font-size: 0.93rem;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      a:focus-visible {
+        outline: 3px solid #9fffe0;
+        outline-offset: 4px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(2.3rem, 7vw, 4rem);
+        line-height: 1.15;
+        letter-spacing: -0.06em;
+        margin: clamp(1.6rem, 5vh, 3rem) 0 0.7rem;
+      }
+      p,
+      footer {
+        color: #c2cdeb;
+      }
+      main > p {
+        font-size: 1.1rem;
+      }
+      section {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.1rem;
+        margin-top: 1.8rem;
+      }
+      article {
+        display: flex;
+        flex-direction: column;
+        padding: 1.5rem;
+        border-radius: 1.5rem;
+        background: linear-gradient(125deg, #202d58, #18234a);
+        border: 1px solid #465482;
+      }
+      .title {
+        display: flex;
+        align-items: center;
+        gap: 1.15rem;
+      }
+      .title svg {
+        width: clamp(4.1rem, 9vw, 6rem);
+        flex: none;
+        filter: drop-shadow(0 6px 12px #0d154f66);
+      }
+      h2 {
+        font-size: clamp(1.42rem, 3vw, 1.85rem);
+        letter-spacing: -0.045em;
+        line-height: 1.25;
+      }
+      small {
+        display: block;
+        color: #9eecd9;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 0.74rem;
+        margin-bottom: 0.25rem;
+      }
+      article p {
+        margin: 1rem 0 1.3rem;
+      }
+      nav {
+        margin-top: auto;
+        gap: 1.4rem;
+      }
+      nav a:first-child {
+        background: #ffcf72;
+        color: #141d40;
+        border-radius: 2rem;
+        padding: 0.65rem 1.35rem;
+        text-decoration: none;
+      }
+      nav a:first-child:hover {
+        background: #ffe2a6;
+      }
+      footer {
+        justify-content: flex-start;
+        font-size: 0.85rem;
+      }
+      @media (max-width: 45rem) {
+        section {
+          grid-template-columns: 1fr;
+          gap: 0.9rem;
+        }
+        article {
+          padding: 1.2rem;
+        }
+        header {
+          padding: 0.75rem 0;
+        }
+        .title {
+          gap: 0.85rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="https://github.com/rutmus/web-games-sdk">
+        <svg width="34" height="28" viewBox="0 0 36 28" aria-hidden="true">
+          <path
+            fill="#ffcf72"
+            d="M10 3h16q5 0 7 9l2 10q-1 7-8 3l-5-6h-8l-5 6q-7 4-8-3l2-10q2-9 7-9"
+          />
+          <path
+            stroke="#162145"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            d="M8 11h6m-3-3v6m12-1h.5m3-4h.5"
+          />
+        </svg>
+        Web Games SDK
+      </a>
+      <a href="https://github.com/rutmus/web-games-sdk#readme">GitHub ↗︎</a>
+    </header>
+    <main>
+      <h1>Playable examples</h1>
+      <p>Try each demo in your browser, then see how it works in the source.</p>
+      <section aria-label="Examples">
+        <article>
+          <div class="title">
+            <svg viewBox="0 0 300 208" aria-hidden="true">
+          <path
+            fill="#ffdf89"
+            d="M44 25l4 12 12 4-12 4-4 12-4-12-12-4 12-4zM260 151l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"
+          />
+          <g fill="#d6e5ff">
+            <circle cx="81" cy="190" r="3" />
+            <circle cx="246" cy="27" r="3" />
+            <circle cx="16" cy="110" r="2" />
+          </g>
+          <circle cx="150" cy="104" r="96" fill="#55bfff" stroke="#91dcff" stroke-width="5" />
+          <path
+            fill="#65e6ac"
+            d="M67 56Q99 2 160 9L150 33 120 42 112 68 87 76 63 65ZM227 48Q261 95 231 153L196 164 191 142 212 122 210 98 182 85 179 60 202 57 207 41ZM65 148L98 135 127 161 119 194Q83 182 65 148"
+          />
+          <path fill="#203d9e" opacity=".25" d="M228 48A96 96 0 0 1 70 157Q212 212 228 48" />
+          <path
+            d="M54 101C-87 210 391 83 244 76"
+            fill="none"
+            stroke="#fff0c5"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+          <circle cx="39" cy="141" r="10" fill="#ffbe60" stroke="#fff0c5" stroke-width="3" />
+          <g fill="none" stroke="#122245" stroke-width="6" stroke-linecap="round">
+            
+            <path id="awake" d="M110 95v10m56-10v10m-40 6q12 19 24 0" />
+          </g>
+        </svg>
+            <h2><small>Plain HTML</small>Hello, World!</h2>
+          </div>
+          <p>
+            Wait for the planet to wake up, then tap as fast as you can. Your best time stays on
+            this device.
+          </p>
+          <nav aria-label="Hello, World!">
+            <a href="hello-world/" aria-label="Play Hello, World!">Play →</a>
+            <a
+              href="https://github.com/rutmus/web-games-sdk/tree/main/examples/hello-world"
+              aria-label="Hello, World! source"
+              >Source ↗︎</a
+            >
+          </nav>
+        </article>
+        <article>
+          <div class="title">
+            <svg viewBox="0 0 100 76" aria-hidden="true">
+              <circle cx="50" cy="38" r="34" fill="#131d40" stroke="#75604b" stroke-width="2" />
+              <path fill="#ffcc67" d="M50 7l9 22 22 9-22 9-9 22-9-22-22-9 22-9Z" />
+              <path fill="#fffbd3" d="M50 7v31H19l22-9Zm0 62V38h31l-22 9Z" />
+              <path
+                fill="#ffe78c"
+                d="M87 4l3 7 7 3-7 3-3 7-3-7-7-3 7-3ZM11 48l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"
+              />
+            </svg>
+            <h2><small>Vanilla JavaScript</small>Starlight</h2>
+          </div>
+          <p>
+            Collect stars and try the install and feedback controls. The score resets when you
+            reload.
+          </p>
+          <nav aria-label="Starlight in JavaScript">
+            <a href="vanilla/" aria-label="Play Starlight in JavaScript">Play →</a>
+            <a href="https://github.com/rutmus/web-games-sdk/tree/main/examples/vanilla" aria-label="JavaScript source"
+              >Source ↗︎</a
+            >
+          </nav>
+        </article>
+        <article>
+          <div class="title">
+            <svg viewBox="0 0 100 76" aria-hidden="true">
+              <g fill="none" stroke="#80e6fa" stroke-width="2.7">
+                <ellipse cx="50" cy="38" rx="40" ry="15" />
+                <ellipse cx="50" cy="38" rx="40" ry="15" transform="rotate(60 50 38)" />
+                <ellipse cx="50" cy="38" rx="40" ry="15" transform="rotate(-60 50 38)" />
+              </g>
+              <path fill="#ffdb80" d="M50 26l4 8 8 4-8 4-4 8-4-8-8-4 8-4Z" />
+            </svg>
+            <h2><small>React</small>Starlight</h2>
+          </div>
+          <p>
+            Play the same game with React hooks. Refresh the page to see your saved stars return.
+          </p>
+          <nav aria-label="Starlight in React">
+            <a href="react/" aria-label="Play Starlight in React">Play →</a>
+            <a href="https://github.com/rutmus/web-games-sdk/tree/main/examples/react" aria-label="React source"
+              >Source ↗︎</a
+            >
+          </nav>
+        </article>
+        <article>
+          <div class="title">
+            <svg viewBox="0 0 100 76" aria-hidden="true">
+              <g stroke="#162145" stroke-width="3" stroke-linejoin="round">
+                <path fill="#818cea" d="M10 39l40 20 40-20v12L50 71 10 51Z" />
+                <path fill="#a3afff" d="M10 39l40-20 40 20-40 20Z" />
+                <path fill="#4ac4aa" d="M10 24l40 20 40-20v12L50 56 10 36Z" />
+                <path fill="#94f8d0" d="M10 24L50 4l40 20-40 20Z" />
+                <path d="M38 24h24M50 17v14" stroke-width="5" stroke-linecap="round" />
+              </g>
+            </svg>
+            <h2><small>Room simulation</small>Room counter</h2>
+          </div>
+          <p>Make a move as a player. See why the room rejects a spectator’s move and a replay.</p>
+          <nav aria-label="Room counter">
+            <a href="server/" aria-label="Try room counter">Try it →</a>
+            <a href="https://github.com/rutmus/web-games-sdk/tree/main/examples/server" aria-label="Room counter source"
+              >Source ↗︎</a
+            >
+          </nav>
+        </article>
+      </section>
+    </main>
+    <footer>
+      <a href="LICENSE.txt">MIT license</a> · <a href="react/LICENSE.txt">React licenses</a>
+    </footer>
+  </body>
+</html>

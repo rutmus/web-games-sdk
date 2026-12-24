@@ -1,0 +1,27 @@
+{
+  "id": "/web-games-sdk/react/",
+  "name": "Starlight · React",
+  "short_name": "Starlight · React",
+  "display": "standalone",
+  "start_url": "/web-games-sdk/react/",
+  "scope": "/web-games-sdk/react/",
+  "theme_color": "#142844",
+  "background_color": "#142844",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "/web-games-sdk/react/star-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/web-games-sdk/react/star-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ]
+}

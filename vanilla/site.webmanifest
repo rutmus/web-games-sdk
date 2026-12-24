@@ -1,0 +1,27 @@
+{
+  "id": "/web-games-sdk/vanilla/",
+  "name": "Starlight · Vanilla JS",
+  "short_name": "Starlight · Vanilla JS",
+  "display": "standalone",
+  "start_url": "/web-games-sdk/vanilla/",
+  "scope": "/web-games-sdk/vanilla/",
+  "theme_color": "#142844",
+  "background_color": "#142844",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "/web-games-sdk/vanilla/star-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/web-games-sdk/vanilla/star-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ]
+}

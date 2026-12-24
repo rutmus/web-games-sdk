@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Room counter · Web Games SDK</title>
+    <style>
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        min-height: 100dvh;
+        background: radial-gradient(ellipse at center, #243364, #101632 75%);
+        font: 1.05rem/1.55 system-ui;
+        color: #f9fbff;
+        text-align: center;
+      }
+      main {
+        width: min(92%, 32rem);
+        padding-block: 4rem;
+      }
+      h1 {
+        font-size: clamp(2.2rem, 8vw, 3.4rem);
+        letter-spacing: -0.05em;
+        line-height: 1.1;
+        margin: 0.65rem 0;
+      }
+      small {
+        color: #99e6d9;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-weight: 750;
+      }
+      p {
+        color: #d3dcf4;
+        margin: 0.7rem auto;
+        max-width: 36ch;
+      }
+      output {
+        display: block;
+        font: bold 5rem/1.4 system-ui;
+        font-variant-numeric: tabular-nums;
+        color: #fff1cd;
+      }
+      section {
+        display: flex;
+        gap: 0.7rem;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 1rem;
+        border: 1px solid #7890c8;
+        background: #23336a;
+        color: white;
+        padding: 0.8rem 1rem;
+        touch-action: manipulation;
+      }
+      #add {
+        display: block;
+        flex-basis: 100%;
+        background: #ffcf72;
+        color: #161f43;
+        border: 0;
+        font-weight: bold;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:focus-visible {
+        outline: 3px solid white;
+        outline-offset: 3px;
+      }
+      button:enabled:active {
+        transform: scale(0.98);
+      }
+      [role='status'] {
+        margin-top: 1.35rem;
+        color: #abf6e2;
+        min-height: 3.2em;
+      }
+    </style>
+  <style>
+    .examples-nav {position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;z-index:1;padding:env(safe-area-inset-top) .65rem 0}
+    .examples-nav a {padding:.8rem .55rem;font:600 .95rem system-ui;color:#d1e2ff;text-decoration:none}
+    .examples-nav a:hover {text-decoration:underline}
+    body main {padding-top:max(3.5rem,calc(3rem + env(safe-area-inset-top)))}
+    @media (max-height:500px) and (min-width:650px) { body main {padding-top:.5rem} }
+  </style></head>
+  <body><nav class="examples-nav" aria-label="Example">
+    <a href="../">← Examples</a>
+    <a href="https://github.com/rutmus/web-games-sdk/tree/main/examples/server">Source ↗︎</a>
+  </nav>
+    <main>
+      <small>In-browser simulation</small>
+      <h1>Room counter</h1>
+      <p>Play both sides of a room. Everything stays in this tab and resets on reload.</p>
+      <output aria-label="Count">0</output>
+      <section>
+        <button id="add">Add 1 as player</button>
+        <button id="watch">Try as spectator</button>
+        <button id="stale" disabled>Replay old move</button>
+      </section>
+      <p role="status">Add a point, then try replaying that move.</p>
+    </main>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
