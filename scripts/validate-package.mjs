@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { verifyText } from './check-public.mjs'
 
@@ -89,6 +89,75 @@ try {
   console.log(
     'Verified ' + paths.size + ' packed files, offline install without React, ESM imports and CLI.',
   )
+
+  const [short] = JSON.parse(
+    execFileSync(process.execPath, ['scripts/pack-companion.mjs', tmp], { encoding: 'utf8' }),
+  )
+  assert.equal(short.name, 'web-games-sdk')
+  assert.equal(short.version, pkg.version)
+  // Install both local archives together, even before this version exists in the registry.
+  npm(
+    [
+      'install',
+      '--offline',
+      '--ignore-scripts',
+      '--no-fund',
+      '--no-audit',
+      '--omit=peer',
+      join(tmp, pack.filename),
+      join(tmp, short.filename),
+    ],
+    tmp,
+  )
+  const companion = join(tmp, 'node_modules', short.name)
+  const manifest = JSON.parse(readFileSync(join(companion, 'package.json')))
+  assert.deepEqual(manifest.dependencies, { [pkg.name]: pkg.version })
+  assert.equal(manifest.scripts, undefined)
+  assert.deepEqual(Object.keys(manifest.exports).sort(), Object.keys(pkg.exports).sort())
+  for (const { path } of short.files) {
+    assert.match(
+      path,
+      /^(?:dist\/[a-z][a-z0-9-]*\.(?:js|d\.ts)|cli\.js|package\.json|LICENSE|README\.md)$/,
+    )
+    verifyText(path, readFileSync(join(companion, path), 'utf8'))
+  }
+  // Both React imports must share the same context, even when a game mixes the names.
+  symlinkSync(resolve('node_modules/react'), join(tmp, 'node_modules/react'), 'junction')
+  for (const [key, entry] of Object.entries(manifest.exports)) {
+    if (key === './package.json') continue
+    const target = pkg.name + key.slice(1)
+    assert.equal(
+      readFileSync(join(companion, entry.types), 'utf8').trim(),
+      "export * from '" + target + "'",
+    )
+  }
+  execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+        import assert from 'node:assert/strict'
+        import { readFileSync } from 'node:fs'
+        const pkg = JSON.parse(readFileSync('node_modules/web-games-sdk/package.json'))
+        for (const key of Object.keys(pkg.exports)) {
+          if (key === './package.json') continue
+          const actual = await import('web-games-sdk' + key.slice(1))
+          const expected = await import('@rutmus/web-games-sdk' + key.slice(1))
+          assert.deepEqual(Object.keys(actual), Object.keys(expected))
+          for (const name of Object.keys(expected)) assert.equal(actual[name], expected[name])
+        }
+      `,
+    ],
+    { cwd: tmp },
+  )
+  execFileSync(process.execPath, [
+    join(companion, manifest.bin[short.name]),
+    'examples/vanilla/game.json',
+    join(tmp, 'www'),
+    '--check',
+  ])
+  console.log('Verified the short package, pinned SDK, shared exports, declarations and CLI.')
 } finally {
   rmSync(tmp, { recursive: true, force: true })
 }

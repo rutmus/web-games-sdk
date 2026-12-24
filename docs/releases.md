@@ -26,3 +26,12 @@ npm stage list @rutmus/web-games-sdk
 6. Check the package, version and tag with `npm stage view <stage-id>`. Once the status is `staged`, use `npm stage download <stage-id>` in an empty directory and compare the downloaded archive to the inspected file. If they match, approve the release with `npm stage approve <stage-id>` or in **Staged Packages** on npm. Complete two-factor authentication on npm.
 7. Verify `npm view @rutmus/web-games-sdk dist-tags.latest dist.integrity` against the release version and the archive's integrity. In a fresh project, run `npm install @rutmus/web-games-sdk` without registry credentials. Check the installed version, imports and CLI.
 8. Tag the exact source commit and publish release notes with upgrade instructions. If a released package needs correction, prepare a new version.
+
+## Short package name
+
+`@rutmus/web-games-sdk` is the canonical package. The companion `web-games-sdk` provides short imports and a CLI. Its only runtime dependency is the exact matching SDK version. The two names have separate npm release histories and tags.
+
+1. Run `npm run pack:companion` from the same checkout as the SDK. Inspect the printed archive. Expect forwarding modules, declarations, a CLI launcher, package metadata, README and license. `npm run check:package` tests both archives together offline.
+2. Publish and verify the scoped package first. Compare `npm view @rutmus/web-games-sdk@<version> dist.integrity` with the inspected SDK archive. The companion must point to that exact version.
+3. Repeat the staging, download comparison and approval steps above using the companion archive and `npm stage list web-games-sdk`. Each package requires its own approval.
+4. In a fresh project run `npm install web-games-sdk`, then `npm ls web-games-sdk @rutmus/web-games-sdk`. Verify the two versions match and check the CLI and imports. If publication stops midway, complete only the missing package after checking what is already live.
