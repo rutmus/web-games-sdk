@@ -1,5 +1,7 @@
 # Web Games SDK
 
+[![npm version](https://img.shields.io/npm/v/@rutmus/web-games-sdk)](https://www.npmjs.com/package/@rutmus/web-games-sdk)
+
 Add language switching, local saves, an install button, player feedback and multiplayer rooms to a browser game.
 
 **Designed for [ChatGPT Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites) and the Cloudflare stack** ([Workers](https://developers.cloudflare.com/workers/runtime-apis/handlers/fetch/) and [D1](https://developers.cloudflare.com/d1/worker-api/)). You can also serve games from static HTTPS hosting. For multiplayer on another stack, connect a Fetch-compatible route and a database through the [room store interface](docs/rooms.md).
@@ -7,6 +9,14 @@ Add language switching, local saves, an install button, player feedback and mult
 **TypeScript · ESM · Plain HTML · Optional React 18+ · MIT**
 
 The core has zero runtime dependencies. A minimal game makes no SDK network requests and writes nothing to storage on startup. You supply the game ID, artwork, destinations and any optional services. No SDK account is required.
+
+## Install
+
+```sh
+npm install @rutmus/web-games-sdk
+```
+
+The [npm package](https://www.npmjs.com/package/@rutmus/web-games-sdk) includes TypeScript declarations, browser bundles and the `web-games-sdk` CLI. React is optional. [Start with a save slot](#start-with-a-save-slot) or [add a language switcher](#share-translations-across-games).
 
 ## [Play the examples](https://rutmus.github.io/web-games-sdk/)
 
@@ -34,15 +44,7 @@ npm run hello
 
 Open [Hello, World! locally](http://127.0.0.1:4318). Stop the server and run `npm run demo` for JavaScript or `npm run demo -- --react` for React. To serve all four examples together, follow the [gallery instructions](CONTRIBUTING.md#example-gallery).
 
-## Install from source
-
-To try the current source before a registry release, run `npm pack` in the installed SDK checkout. From your game's directory, install the archive that npm printed. For example, with sibling checkouts and version 0.4.0, run
-
-```sh
-npm install --save-exact ../web-games-sdk/rutmus-web-games-sdk-0.4.0.tgz
-```
-
-The package includes TypeScript declarations, browser bundles and the `web-games-sdk` CLI. React is an optional peer dependency.
+To test a local change in another game, run `npm pack` in the SDK checkout. From the game's directory, run `npm install /path/to/archive.tgz` using the path to the file npm printed.
 
 ## Start with a save slot
 
