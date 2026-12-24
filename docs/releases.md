@@ -1,14 +1,20 @@
 # Publishing a release
 
-Publish a [GitHub Release](https://github.com/rutmus/web-games-sdk/releases/new) from the reviewed commit on `main`. The [publish workflow](../.github/workflows/publish.yml) builds and publishes [@rutmus/web-games-sdk](https://www.npmjs.com/package/@rutmus/web-games-sdk) first and then [web-games-sdk](https://www.npmjs.com/package/web-games-sdk). The companion requires that exact SDK version. Publishing a release is the approval. A branch push, a tag alone or a draft does not publish anything.
+**Merging a version bump into `main` publishes a release.** The [workflow](../.github/workflows/publish.yml) creates the GitHub tag and Release, publishes [@rutmus/web-games-sdk](https://www.npmjs.com/package/@rutmus/web-games-sdk), then publishes [web-games-sdk](https://www.npmjs.com/package/web-games-sdk) with an exact dependency on the same version.
 
 ## Release steps
 
-1. Review the diff and changelog. Wait for CI on Node 22 and 24. Pick a new semantic version. While the SDK is below 1.0, increment the minor version for breaking changes and document upgrade steps.
-2. Select **Draft a new release** in GitHub, create the tag on the reviewed commit, write the release notes and select **Publish release**. Use a new tag such as `v1.2.3` or `1.2.3`. The tag determines both npm versions. The workflow sets the version in the runner's checkout without committing to the repository.
-3. Watch [Publish both npm packages](https://github.com/rutmus/web-games-sdk/actions/workflows/publish.yml). A stable release updates `latest`. For a preview, use a tag such as `v1.2.3-beta.1` and mark it as a pre-release. Either a pre-release suffix or the GitHub pre-release flag routes the build to `next`. To promote a preview, publish a new stable version.
+1. On a branch, run `npm version patch --no-git-tag-version` or specify a new version, such as `npm version 1.2.3 --no-git-tag-version`. Commit both `package.json` and `package-lock.json`. While the SDK is below 1.0, increment the minor version for breaking changes and document upgrade steps.
+2. Add a `## 1.2.3` section to [CHANGELOG.md](../CHANGELOG.md) for the new version. A date can follow the version. GitHub generates the notes if this section is missing.
+3. Review the PR and wait for CI on Node 22 and 24. Merge into `main` when ready to publish. Watch [Publish both npm packages](https://github.com/rutmus/web-games-sdk/actions/workflows/publish.yml). No separate release click or npm approval is needed.
 
-The build job runs the formatting, test, example, package and credential checks. It installs both tarballs together offline and checks their exports, declarations and CLI. Only the publish job has OIDC permission. It publishes the tested files with provenance and verifies each npm integrity value and distribution tag.
+The workflow checks the version against the previous commit on `main`, verifies the lockfile and looks up the merged PR for the pushed commit. Ordinary merges, direct pushes and tags alone do not publish. A lower version or inconsistent lockfile fails the release checks. Use a preview version such as `1.2.3-beta.1` for a GitHub pre-release and the npm `next` tag. A stable version updates `latest`.
+
+The build job runs the formatting, test, example, package and credential checks. It installs both archives together offline and checks their exports, declarations and CLI. Only the GitHub Release job can write repository contents. It creates `v1.2.3` at the tested commit and verifies the tag before continuing in the same run. Only the npm publish job has OIDC permission. It publishes the tested files with provenance and checks each npm integrity value and distribution tag.
+
+## Manual fallback
+
+For a release outside the merge flow, publish a [GitHub Release](https://github.com/rutmus/web-games-sdk/releases/new) from a reviewed commit with a new tag such as `v1.2.3`. The same workflow takes the version from the tag and applies it in the build checkout. A preview suffix or the GitHub pre-release flag selects `next`. Drafts do not publish. Avoid starting a manual release while a version bump is running.
 
 ## Recovering a failed release
 
@@ -25,7 +31,7 @@ npm ls web-games-sdk @rutmus/web-games-sdk
 
 ## Maintainer setup
 
-Both npm packages must independently trust GitHub Actions for `rutmus/web-games-sdk`, workflow filename `publish.yml`, with direct `npm publish` permission. No npm token or GitHub environment is required. Follow [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) when moving the repository or changing the workflow filename. A new trust relationship expires unless it completes its first publish within two days. Restrict who can publish GitHub Releases and modify the workflow.
+Both npm packages must independently trust GitHub Actions for `rutmus/web-games-sdk`, workflow filename `publish.yml`, with direct `npm publish` permission. No npm token or GitHub environment is required. Follow [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) when moving the repository or changing the workflow filename. A new trust relationship expires unless it completes its first publish within two days. Restrict who can merge to `main`, publish GitHub Releases and modify the workflow.
 
 For a local rehearsal, run the following commands in a clean checkout. Inspect the two resulting files locally. These commands do not publish.
 
