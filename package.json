@@ -1,6 +1,6 @@
 {
   "name": "@rutmus/web-games-sdk",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Add install prompts, feedback, local saves, analytics and multiplayer rooms to browser games with TypeScript, React or plain HTML.",
   "license": "MIT",
   "type": "module",

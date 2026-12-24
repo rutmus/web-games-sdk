@@ -1,37 +1,36 @@
-# Release checklist
+# Publishing a release
 
-Merging to `main` runs CI. Publishing to npm requires a separate approval. Version the public API using semantic versioning. While the project is below 1.0, describe breaking changes in the changelog and increment the minor version.
+Publish a [GitHub Release](https://github.com/rutmus/web-games-sdk/releases/new) from the reviewed commit on `main`. The [publish workflow](../.github/workflows/publish.yml) builds and publishes [@rutmus/web-games-sdk](https://www.npmjs.com/package/@rutmus/web-games-sdk) first and then [web-games-sdk](https://www.npmjs.com/package/web-games-sdk). The companion requires that exact SDK version. Publishing a release is the approval. A branch push, a tag alone or a draft does not publish anything.
 
-1. Confirm that the release account controls the npm scope, that the version is unused and that the repository metadata is correct.
-2. Update the version in `package.json` and `package-lock.json` together. Update the changelog and any migration instructions. Review any dependency changes separately.
-3. From a clean checkout of the reviewed commit, run the commands below. Investigate any unexpected file, URL, dependency, credential warning or failing test.
+## Release steps
+
+1. Review the diff and changelog. Wait for CI on Node 22 and 24. Pick a new semantic version. While the SDK is below 1.0, increment the minor version for breaking changes and document upgrade steps.
+2. Select **Draft a new release** in GitHub, create the tag on the reviewed commit, write the release notes and select **Publish release**. Use a new tag such as `v1.2.3` or `1.2.3`. The tag determines both npm versions. The workflow sets the version in the runner's checkout without committing to the repository.
+3. Watch [Publish both npm packages](https://github.com/rutmus/web-games-sdk/actions/workflows/publish.yml). A stable release updates `latest`. For a preview, use a tag such as `v1.2.3-beta.1` and mark it as a pre-release. Either a pre-release suffix or the GitHub pre-release flag routes the build to `next`. To promote a preview, publish a new stable version.
+
+The build job runs the formatting, test, example, package and credential checks. It installs both tarballs together offline and checks their exports, declarations and CLI. Only the publish job has OIDC permission. It publishes the tested files with provenance and verifies each npm integrity value and distribution tag.
+
+## Recovering a failed release
+
+Check the failed step and the version on npm. The registry cannot publish both names atomically. If the SDK succeeded but the companion failed, re-run the failed job from the original release run. The job checks both names before publishing, skips identical versions and stops on different content for the same version. It also stops before moving `latest` backwards. The build artifacts are retained for seven days. If necessary, re-run the full workflow for the same tag. Never replace a published version. Fix the cause and choose a new version when the contents must change.
+
+To verify the stable release independently in a clean project, run
+
+```sh
+npm view @rutmus/web-games-sdk dist-tags.latest dist.integrity
+npm view web-games-sdk dist-tags.latest dependencies dist.integrity
+npm install web-games-sdk
+npm ls web-games-sdk @rutmus/web-games-sdk
+```
+
+## Maintainer setup
+
+Both npm packages must independently trust GitHub Actions for `rutmus/web-games-sdk`, workflow filename `publish.yml`, with direct `npm publish` permission. No npm token or GitHub environment is required. Follow [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) when moving the repository or changing the workflow filename. A new trust relationship expires unless it completes its first publish within two days. Restrict who can publish GitHub Releases and modify the workflow.
+
+For a local rehearsal, run the following commands in a clean checkout. Inspect the two resulting files locally. These commands do not publish.
 
 ```sh
 npm ci --ignore-scripts
 npm run format:check
-npm run check
-npm audit
-npm pack --dry-run
-npm pack
+RELEASE_OUTPUT_DIR=../release-artifacts npm run check
 ```
-
-4. Inspect the archive. It should contain the declared ESM entry points, types, classic browser scripts, CLI, public metadata, guides and MIT license. Keep local configuration, source maps and fixtures out of the archive. Try the tarball in a new project.
-5. Use an authorized npm session or a configured [trusted publisher](https://docs.npmjs.com/trusted-publishers/). Keep credentials out of the repository and pull request workflows. For a stable release, [stage the inspected archive](https://docs.npmjs.com/cli/v11/commands/npm-stage/) using a CLI with `npm stage` support. Set `archive` to the filename printed by `npm pack`.
-
-```sh
-npm stage publish "$archive" --access public --tag latest --ignore-scripts
-npm stage list @rutmus/web-games-sdk
-```
-
-6. Check the package, version and tag with `npm stage view <stage-id>`. Once the status is `staged`, use `npm stage download <stage-id>` in an empty directory and compare the downloaded archive to the inspected file. If they match, approve the release with `npm stage approve <stage-id>` or in **Staged Packages** on npm. Complete two-factor authentication on npm.
-7. Verify `npm view @rutmus/web-games-sdk dist-tags.latest dist.integrity` against the release version and the archive's integrity. In a fresh project, run `npm install @rutmus/web-games-sdk` without registry credentials. Check the installed version, imports and CLI.
-8. Tag the exact source commit and publish release notes with upgrade instructions. If a released package needs correction, prepare a new version.
-
-## Short package name
-
-`@rutmus/web-games-sdk` is the canonical package. The companion `web-games-sdk` provides short imports and a CLI. Its only runtime dependency is the exact matching SDK version. The two names have separate npm release histories and tags.
-
-1. Run `npm run pack:companion` from the same checkout as the SDK. Inspect the printed archive. Expect forwarding modules, declarations, a CLI launcher, package metadata, README and license. `npm run check:package` tests both archives together offline.
-2. Publish and verify the scoped package first. Compare `npm view @rutmus/web-games-sdk@<version> dist.integrity` with the inspected SDK archive. The companion must point to that exact version.
-3. Repeat the staging, download comparison and approval steps above using the companion archive and `npm stage list web-games-sdk`. Each package requires its own approval.
-4. In a fresh project run `npm install web-games-sdk`, then `npm ls web-games-sdk @rutmus/web-games-sdk`. Verify the two versions match and check the CLI and imports. If publication stops midway, complete only the missing package after checking what is already live.
