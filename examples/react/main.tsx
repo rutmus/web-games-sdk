@@ -3,11 +3,14 @@ import { createRoot } from 'react-dom/client'
 import { GameProvider, InstallButton, FeedbackButton, useGame } from '@rutmus/web-games-sdk/react'
 import type { GameConfig } from '@rutmus/web-games-sdk'
 
+// Keep worker scope and assets local to this example, even on a shared site.
+const icon = new URL('star-192.png', document.baseURI).pathname
+const worker = new URL('game-sw.js', document.baseURI).pathname
 const config: GameConfig = {
   id: 'starlight-react',
   name: 'Starlight',
-  install: { icon: '/star-192.png', worker: '/game-sw.js' },
-  feedback: { icon: '/star-192.png', submit: () => 200 },
+  install: { icon, worker },
+  feedback: { icon, submit: () => 200 },
 }
 function Counter() {
   const game = useGame()

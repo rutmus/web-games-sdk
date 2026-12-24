@@ -16,3 +16,4 @@ examples/vanilla/generated/
 .dev.vars*
 .wrangler/
 *.tsbuildinfo
+_site/

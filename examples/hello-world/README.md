@@ -1,5 +1,7 @@
 # Hello, World!
 
+[Play now](https://rutmus.github.io/web-games-sdk/hello-world/) · [All examples](https://rutmus.github.io/web-games-sdk/)
+
 One button, one timer and one local record. Start a round, wait for the planet to say **Hello!**, then tap it. Try to beat your fastest reaction time. You can also focus the button and use Space or Enter.
 
 Run these commands from the repository root with Node.js 22.13+.
