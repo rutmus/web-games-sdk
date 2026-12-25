@@ -12,10 +12,8 @@ English (`en`) is included in the core. Import the packs you use from `@rutmus/w
 | `ar` | العربية  | `es` | Español   |
 | `de` | Deutsch  | `fr` | Français  |
 | `ja` | 日本語   | `pt` | Português |
-| `it` | Italiano |
-| `ru` | Русский  |
-| `ko` | 한국어   |
-| `zh` | 简体中文 |
+| `it` | Italiano | `ru` | Русский   |
+| `ko` | 한국어   | `zh` | 简体中文  |
 
 Each pack covers 48 game terms and 25 dialog messages. Browse the [English keys](https://github.com/rutmus/web-games-sdk/blob/main/src/i18n.ts) and [additional packs](https://github.com/rutmus/web-games-sdk/blob/main/src/locales.ts). Use `t('play')`, `t('settings')`, `t('yourTurn')` or any key you supply. Dictionaries are local data. The SDK never sends text to a translation service.
 
@@ -87,6 +85,86 @@ For a plain HTML project, load `dist/index.global.js` and `dist/locales.global.j
 
 The SDK's install and feedback dialogs follow the current language and direction. Existing drafts, retry IDs and report categories survive a switch. The host controls the language of its own content, browser-native prompts and static assets such as the manifest. Set `lang` and `dir` on your game container. Prefer CSS logical properties such as `margin-inline-start` so the layout can mirror.
 
+## A language popup with your own button
+
+The game chooses where the player switches languages and how it looks. The SDK supplies a native `<dialog>`, localized controls, selection, focus management and decorative SVGs. It injects no CSS for the popup or its trigger. The [Starlight example](https://rutmus.github.io/web-games-sdk/react/) keeps all its [theme rules](https://github.com/rutmus/web-games-sdk/blob/main/examples/react/style.css) in the game.
+
+### Existing pages and CLI builds
+
+Add a button anywhere in a page that uses `mountLanguages` or the generated `game-language.js`. Keep whichever slots fit your design. The SDK fills them as the language changes. Leave out the slots to use your own icon or copy.
+
+```html
+<button type="button" class="ship-menu" data-game-language-trigger>
+  <img data-language-flag alt="" width="24" height="16" />
+  <span data-language-label></span>
+  <bdi data-language-name></bdi>
+</button>
+```
+
+Multiple buttons share one popup. Each keeps its own styling and any explicit accessible name. The adapter also handles buttons added after launch. For a canvas menu, call `page.openPopup(canvas)` and `page.closePopup()` on the controller returned by `mountLanguages`. Use a focusable opener. The existing `data-game-language` placeholder still creates the native select. Both controls share the same saved choice and localized Automatic option. Use `page.automatic` to read the mode.
+
+To scope a theme or hide flags in CLI builds, use `"languages": { "popup": { "className": "ship-picker", "flag": false } }`. The default `"languages": true` supports the same trigger with flags.
+
+### Games using createGame
+
+Bind a button directly to a game's existing translations. Only languages in `game.i18n.locales` appear. The game controls persistence through its existing `i18n.persist` setting.
+
+```js
+import { mountLanguagePopup } from '@rutmus/web-games-sdk/languages'
+
+const picker = mountLanguagePopup(game.i18n, {
+  parent: document.querySelector('#game'),
+  className: 'ship-picker',
+})
+const unbind = picker.bind(document.querySelector('.ship-menu'))
+// Alternatively, call picker.open(opener) from your own input handler.
+// When removing a single button, call unbind(). On teardown, call picker.destroy().
+```
+
+The current option receives focus. Choosing a language updates the existing controller and closes the dialog. Escape, the backdrop, the localized close button and `picker.close()` dismiss it without a selection. Focus returns to the opener. The game decides whether to pause play.
+
+Style `picker.dialog` with the class you pass or use these selectors. Put the rules in the game stylesheet.
+
+```css
+.ship-picker::backdrop {
+  background: var(--sea-shadow);
+}
+.ship-picker [data-language-list] {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+.ship-picker [data-language-option][aria-pressed='true'] {
+  outline: 2px solid var(--gold);
+}
+```
+
+The dialog has `data-language-popup` and follows the current `lang` and `dir`. Other hooks are `data-language-title`, `data-language-option="he"`, `data-language-flag`, `data-language-name`, `data-language-check` and `data-language-close`. Use logical spacing for right-to-left layouts. Keep focus visible.
+
+### Flags without a popup
+
+```js
+import { languageFlagSrc, languageName } from '@rutmus/web-games-sdk/flags'
+
+const label = languageName('he') // עברית
+const src = languageFlagSrc('he-IL') // Local SVG data URL
+```
+
+`languageFlags.he` contains the raw SVG. Bundlers can also resolve `@rutmus/web-games-sdk/flags/he.svg` as an asset. For hosts that block data URLs, copy the files from `dist/flags` and provide a local path for each tag through the `flag` option.
+
+Flags are optional visual cues. Use native names to identify languages. Regional tags use the base language's flag by default. An unsupported tag gets its own label and no flag. Override the mapping with `flag: tag => tag === 'en-GB' ? '/icons/gb.svg' : languageFlagSrc(tag)`, return `undefined` for a single missing icon or use `flag: false` for text only. These options work with `mountLanguagePopup`, `useLanguagePopup` and the `popup` option of `mountLanguages`.
+
+| Language | Default flag  | Language | Default flag |
+| -------- | ------------- | -------- | ------------ |
+| `en`     | United States | `he`     | Israel       |
+| `ar`     | Saudi Arabia  | `es`     | Spain        |
+| `pt`     | Brazil        | `fr`     | France       |
+| `de`     | Germany       | `it`     | Italy        |
+| `ru`     | Russia        | `ja`     | Japan        |
+| `ko`     | South Korea   | `zh`     | China        |
+
+The SVGs come from [country-flag-icons](https://www.npmjs.com/package/country-flag-icons/v/1.6.20). The [license notice](../LICENSE) ships with both packages.
+
 ## React
 
 Render this inside a `GameProvider` with a stable config object. The [example](https://github.com/rutmus/web-games-sdk/blob/main/examples/react/main.tsx) keeps its score in React state. Changing the locale triggers a render without recreating the game.
@@ -101,6 +179,25 @@ export function Menu() {
       <LanguageSelect />
       <button>{t('play')}</button>
     </section>
+  )
+}
+```
+
+For a custom control, use `useLanguagePopup` inside the provider. The hook returns an open function and cleans up on unmount. Pass the triggering element so touch and keyboard users return to the same button.
+
+```tsx
+import { useI18n, useLanguagePopup } from '@rutmus/web-games-sdk/react'
+import { languageFlagSrc, languageName } from '@rutmus/web-games-sdk/flags'
+
+export function SwitchLanguage() {
+  const { locale, t } = useI18n()
+  const open = useLanguagePopup({ className: 'ship-picker' })
+  const src = languageFlagSrc(locale)
+  return (
+    <button type="button" aria-haspopup="dialog" onClick={(event) => open(event.currentTarget)}>
+      {src && <img src={src} alt="" width="24" height="16" />}
+      {t('language')} · <bdi lang={locale}>{languageName(locale)}</bdi>
+    </button>
   )
 }
 ```

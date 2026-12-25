@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import { languageFlags } from '../dist/flags.js'
 import { verifyText } from './check-public.mjs'
 
 const npm = (args, cwd) => {
@@ -31,6 +32,11 @@ try {
   const [pack] = JSON.parse(npm(['pack', '--pack-destination', tmp, '--ignore-scripts', '--json']))
   const paths = new Set(pack.files.map((file) => file.path))
   for (const specifier of Object.values(pkg.exports)) {
+    if (specifier === './dist/flags/*.svg') {
+      for (const code of Object.keys(languageFlags))
+        assert.ok(paths.has('dist/flags/' + code + '.svg'))
+      continue
+    }
     for (const target of typeof specifier === 'string' ? [specifier] : Object.values(specifier))
       assert.ok(paths.has(target.slice(2)), target)
   }
@@ -58,7 +64,7 @@ try {
   for (const path of paths)
     assert.match(
       path,
-      /^(?:dist\/achievements\.css|dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/(?:cli|audit)\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
+      /^(?:dist\/achievements\.css|dist\/flags\/[a-z]{2}\.svg|dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/(?:cli|audit)\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
       path,
     )
   writeFileSync(join(tmp, 'package.json'), JSON.stringify({ private: true, type: 'module' }))
@@ -134,14 +140,14 @@ try {
   for (const { path } of short.files) {
     assert.match(
       path,
-      /^(?:dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9-]*\.(?:js|d\.ts)|cli\.js|package\.json|LICENSE|README\.md)$/,
+      /^(?:dist\/flags\/[a-z]{2}\.svg|dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9-]*\.(?:js|d\.ts)|cli\.js|package\.json|LICENSE|README\.md)$/,
     )
     verifyText(path, readFileSync(join(companion, path), 'utf8'))
   }
   // Both React imports must share the same context, even when a game mixes the names.
   symlinkSync(resolve('node_modules/react'), join(tmp, 'node_modules/react'), 'junction')
   for (const [key, entry] of Object.entries(manifest.exports)) {
-    if (key === './package.json') continue
+    if (key === './package.json' || key === './flags/*.svg') continue
     const target = pkg.name + key.slice(1)
     assert.equal(
       readFileSync(join(companion, entry.types), 'utf8').trim(),
@@ -159,6 +165,16 @@ try {
         const pkg = JSON.parse(readFileSync('node_modules/web-games-sdk/package.json'))
         for (const key of Object.keys(pkg.exports)) {
           if (key === './package.json') continue
+          if (key === './flags/*.svg') {
+            const {languageFlags} = await import('@rutmus/web-games-sdk/flags')
+            for (const [code, svg] of Object.entries(languageFlags)) {
+              for (const name of ['@rutmus/web-games-sdk', 'web-games-sdk']) {
+                const path = import.meta.resolve(name + '/flags/' + code + '.svg')
+                assert.equal(readFileSync(new URL(path), 'utf8'), svg)
+              }
+            }
+            continue
+          }
           const actual = await import('web-games-sdk' + key.slice(1))
           const expected = await import('@rutmus/web-games-sdk' + key.slice(1))
           assert.deepEqual(Object.keys(actual), Object.keys(expected))

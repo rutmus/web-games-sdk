@@ -9,6 +9,7 @@ import {
   InstallButton,
   FeedbackButton,
   LanguageSelect,
+  useLanguagePopup,
   useI18n,
 } from '../dist/react.js'
 
@@ -133,4 +134,54 @@ test('LanguageSelect updates hooks and default buttons without resetting custom 
     [...buttons].map((b) => b.textContent),
     [he.score + ' 1', he.installGame, he.feedback, 'Custom'],
   )
+})
+
+test('a React game owns the trigger and keeps its popup across renders in StrictMode', async (t) => {
+  const { window: w } = new JSDOM('<main></main>', { url: 'https://example.test/' })
+  for (const [key, value] of Object.entries({
+    window: w,
+    document: w.document,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key)
+    Object.defineProperty(globalThis, key, { value, configurable: true })
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, key, original)
+      else delete globalThis[key]
+    })
+  }
+  t.after(() => w.close())
+  w.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  w.HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+  const root = createRoot(w.document.querySelector('main'))
+  const config = { id: 'stars', name: 'Stars', viewport: false, i18n: { messages: { he } } }
+  function Switch({ score }) {
+    const { locale } = useI18n()
+    const open = useLanguagePopup({ className: 'custom', flag: (tag) => '/assets/' + tag + '.svg' })
+    return h('button', { onClick: (e) => open(e.currentTarget) }, locale + ' ' + score)
+  }
+  const render = (score) =>
+    act(async () =>
+      root.render(h(StrictMode, null, h(GameProvider, { config }, h(Switch, { score })))),
+    )
+  await render(1)
+  const button = document.querySelector('main button')
+  assert.equal(document.querySelector('dialog'), null)
+  await act(async () => button.click())
+  const dialog = document.querySelector('dialog.custom')
+  await render(2)
+  assert.equal(dialog.open, true)
+  assert.equal(dialog.querySelector('img').getAttribute('src'), '/assets/en.svg')
+  await act(async () => dialog.querySelector('[data-language-option=he]').click())
+  assert.equal(button.textContent, 'he 2')
+  assert.equal(dialog.open, false)
+  await act(async () => button.click())
+  assert.equal(document.querySelectorAll('dialog').length, 1)
+  assert.equal(document.querySelector('dialog').dir, 'rtl')
+  await act(async () => root.unmount())
+  assert.equal(document.querySelector('dialog'), null)
 })

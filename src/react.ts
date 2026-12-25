@@ -2,7 +2,9 @@
 import {
   createContext,
   createElement,
+  useCallback,
   useContext,
+  useRef,
   useEffect,
   useMemo,
   useSyncExternalStore,
@@ -10,6 +12,7 @@ import {
   type ChangeEvent,
 } from 'react'
 import { createGame, type GameConfig, type Game } from './index.js'
+import { mountLanguagePopup, type LanguagePopupOptions } from './picker.js'
 const Context = createContext<Game | null>(null)
 export function GameProvider({ config, children }: { config: GameConfig; children?: ReactNode }) {
   const game = useMemo(() => createGame(config), [config])
@@ -57,6 +60,28 @@ export function LanguageSelect({ className }: { className?: string }) {
     options,
   )
 }
+/** Open the shared dialog from any game-rendered button. No DOM work during render. */
+export function useLanguagePopup({ parent, className, flag }: LanguagePopupOptions = {}) {
+  const { i18n } = useGame()
+  const popup = useRef<ReturnType<typeof mountLanguagePopup> | null>(null)
+  useEffect(() => {
+    return () => {
+      popup.current?.destroy()
+      popup.current = null
+    }
+  }, [i18n])
+  return useCallback(
+    (opener?: HTMLElement | null) => {
+      // A changing score or inline flag function must not dismiss a live dialog.
+      if (popup.current?.dialog.open) return
+      popup.current?.destroy()
+      popup.current = mountLanguagePopup(i18n, { parent, className, flag })
+      popup.current.open(opener)
+    },
+    [i18n, parent, className, flag],
+  )
+}
+
 export function InstallButton({ children }: { children?: ReactNode }) {
   const game = useGame()
   const { t } = useI18n()

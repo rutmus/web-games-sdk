@@ -72,11 +72,24 @@ if (args[0] === 'audit') {
       !settings ||
       typeof settings !== 'object' ||
       Array.isArray(settings) ||
-      Object.keys(settings).some((k) => !['labels', 'scope', 'hydrate', 'catalog'].includes(k)) ||
+      Object.keys(settings).some(
+        (k) => !['labels', 'scope', 'hydrate', 'catalog', 'popup'].includes(k),
+      ) ||
       (settings.hydrate !== undefined && typeof settings.hydrate !== 'boolean') ||
       (settings.scope !== undefined && typeof settings.scope !== 'string')
     )
       throw Error('Invalid language configuration')
+    const popup = settings.popup
+    if (
+      popup !== undefined &&
+      (!popup ||
+        typeof popup !== 'object' ||
+        Array.isArray(popup) ||
+        Object.keys(popup).some((key) => !['className', 'flag'].includes(key)) ||
+        (popup.className !== undefined && typeof popup.className !== 'string') ||
+        (popup.flag !== undefined && popup.flag !== false))
+    )
+      throw Error('Invalid language popup configuration')
     if (settings.catalog !== undefined) validateCatalogPath(settings.catalog)
     validateLabels(settings.labels === undefined ? {} : settings.labels)
     files['game-language.js'] = await wrap(

@@ -145,14 +145,26 @@ test('CLI emits opt-in language bundle, checks hashes, leaves default games alon
     assert.equal(existsSync(bundle), false)
     writeFileSync(
       file,
-      JSON.stringify({ ...config, languages: { labels: { Play: { he: 'שחקו' } } } }),
+      JSON.stringify({
+        ...config,
+        languages: { labels: { Play: { he: 'שחקו' } }, popup: { className: 'themed' } },
+      }),
     )
     build()
     build('--check')
+    const button = dom.window.document.createElement('button')
+    button.dataset.gameLanguageTrigger = ''
+    dom.window.document.body.append(button)
     runInContext(readFileSync(bundle, 'utf8'), dom.getInternalVMContext())
+    assert.equal(button.getAttribute('aria-haspopup'), 'dialog')
+    assert.equal(dom.window.document.querySelectorAll('dialog.themed img').length, 12)
     assert.equal(dom.window.document.querySelector('button').textContent.trim(), 'שחקו')
     writeFileSync(bundle, 'tampered')
     assert.throws(() => build('--check'))
+    for (const popup of [null, true, { className: 1 }, { flag: 'untrusted' }, { parent: 'main' }]) {
+      writeFileSync(file, JSON.stringify({ ...config, languages: { popup } }))
+      assert.throws(() => build(), /Invalid language popup/)
+    }
     writeFileSync(file, JSON.stringify({ ...config, languages: { bad: true } }))
     assert.throws(() => build())
   } finally {

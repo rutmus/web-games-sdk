@@ -4,45 +4,24 @@ import { controls } from './controls.js'
 import { createI18n, type I18n } from './i18n.js'
 import { createStorage, type StorageBackend } from './services.js'
 import * as packs from './locales.js'
-
-export const languageNames = Object.freeze({
-  en: 'English',
-  he: 'עברית',
-  ar: 'العربية',
-  es: 'Español',
-  pt: 'Português',
-  fr: 'Français',
-  de: 'Deutsch',
-  it: 'Italiano',
-  ru: 'Русский',
-  ja: '日本語',
-  ko: '한국어',
-  zh: '简体中文',
-})
-export type LanguageCode = keyof typeof languageNames
+import { languageNames, type LanguageCode } from './flags.js'
+import { automatic, mountLanguagePopup, type LanguagePopupOptions } from './picker.js'
+export * from './flags.js'
+export { mountLanguagePopup, type LanguagePopupOptions } from './picker.js'
 export type Labels = Readonly<Record<string, Readonly<Partial<Record<LanguageCode, string>>>>>
 const codes = Object.keys(languageNames) as LanguageCode[]
-const automatic = {
-  en: 'Automatic',
-  he: 'אוטומטי',
-  ar: 'تلقائي',
-  es: 'Automático',
-  pt: 'Automático',
-  fr: 'Automatique',
-  de: 'Automatisch',
-  it: 'Automatico',
-  ru: 'Автоматически',
-  ja: '自動',
-  ko: '자동',
-  zh: '自动',
-}
 const pageKey = Symbol.for('web-games-sdk.page-language')
+const trigger = 'button[data-game-language-trigger]'
 const ignore =
+  trigger +
+  ', ' +
   '[data-language-control], script, style, pre, code, svg, canvas, option, [dir=auto], [data-player-name], [contenteditable], [translate="no"], [data-game-language], [data-language-ignore]'
 type LangPage = Document & { [pageKey]?: I18n }
 export interface LanguageOptions {
   id: string
   labels?: Labels
+  /** Customize the optional game-owned language trigger and dialog. */
+  popup?: LanguagePopupOptions
   /** Local path such as /locales/{lang}.json. English uses the original text. */
   catalog?: string
   storage?: StorageBackend
@@ -70,6 +49,7 @@ export function mountLanguages({
   id,
   storage,
   labels = {},
+  popup,
   catalog,
   scope,
   hydrate = false,
@@ -93,6 +73,15 @@ export function mountLanguages({
   const dictionary = new Map<string, string>()
   const sources = new WeakMap<Node, Map<string, { input: string; output: string }>>()
   const pickers = new Map<Element, { select: HTMLSelectElement; caption: HTMLElement }>()
+  const triggers = new Map<Element, () => void>()
+  let modal: ReturnType<typeof mountLanguagePopup> | undefined
+  function getPopup() {
+    return (modal ??= mountLanguagePopup(page, popup))
+  }
+  function connect(el: Element) {
+    if (dead || triggers.has(el)) return
+    triggers.set(el, getPopup().bind(el as HTMLButtonElement))
+  }
   let dead = false
   let ready = !hydrate || root.hasAttribute('data-game-hydrated')
   function onReady() {
@@ -260,6 +249,12 @@ export function mountLanguages({
   }
   const observer = new MutationObserver((records) => {
     for (const target of pickers.keys()) if (!target.isConnected) pickers.delete(target)
+    for (const [el, unbind] of triggers) {
+      if (!el.isConnected) {
+        unbind()
+        triggers.delete(el)
+      }
+    }
     for (const change of records) {
       if (!change.target.isConnected) continue
       const el =
@@ -270,6 +265,14 @@ export function mountLanguages({
         ![...change.addedNodes].some((n) => n.nodeType === 1)
       )
         continue
+      if (change.type === 'childList') {
+        for (const node of change.addedNodes) {
+          if (node.nodeType !== 1 || !node.isConnected) continue
+          const added = node as Element
+          if (added.matches(trigger)) connect(added)
+          for (const button of added.querySelectorAll(trigger)) connect(button)
+        }
+      }
       if (!el || el.closest(protectedNodes)) continue
       if (
         change.type === 'characterData' &&
@@ -302,6 +305,7 @@ export function mountLanguages({
     if (!dead) {
       root.lang = i18n.locale
       root.dir = i18n.dir
+      for (const el of doc.querySelectorAll(trigger)) connect(el)
     }
     if (previous || dictionary.size) localize(doc.body)
     else for (const el of doc.querySelectorAll('[data-game-language]')) picker(el)
@@ -327,7 +331,10 @@ export function mountLanguages({
     manual = true
     const old = i18n.locale
     i18n.setLocale(code)
-    if (i18n.locale === old) refresh()
+    if (i18n.locale === old) {
+      refresh()
+      modal?.refresh()
+    }
     return true
   }
   function followBrowser() {
@@ -335,7 +342,10 @@ export function mountLanguages({
     manual = false
     const old = i18n.locale
     reset()
-    if (i18n.locale === old) refresh()
+    if (i18n.locale === old) {
+      refresh()
+      modal?.refresh()
+    }
   }
   function reset() {
     try {
@@ -348,12 +358,16 @@ export function mountLanguages({
   function automaticLocale() {
     if (!manual) detect()
   }
-  const unsubscribe = i18n.subscribe(refresh)
-  doc[pageKey] = i18n
-  if (!ready) doc.addEventListener('game:hydrated', onReady, { once: true })
-  refresh()
-  window.addEventListener('languagechange', automaticLocale)
-  return {
+  const page = {
+    get automatic() {
+      return !manual
+    },
+    openPopup(opener?: HTMLElement | null) {
+      if (ready && !dead) getPopup().open(opener)
+    },
+    closePopup() {
+      modal?.close()
+    },
     i18n,
     text,
     choose,
@@ -364,6 +378,8 @@ export function mountLanguages({
       doc.removeEventListener('game:hydrated', onReady)
       window.removeEventListener('languagechange', automaticLocale)
       unsubscribe()
+      modal?.destroy()
+      triggers.clear()
       refresh()
       pickers.clear()
       for (const [key, value] of Object.entries(originals)) {
@@ -373,4 +389,10 @@ export function mountLanguages({
       delete doc[pageKey]
     },
   }
+  const unsubscribe = i18n.subscribe(refresh)
+  doc[pageKey] = i18n
+  if (!ready) doc.addEventListener('game:hydrated', onReady, { once: true })
+  refresh()
+  window.addEventListener('languagechange', automaticLocale)
+  return page
 }
