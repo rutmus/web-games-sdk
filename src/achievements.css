@@ -1,0 +1,331 @@
+.wg-achievements,
+.wg-achievements * {
+  box-sizing: border-box;
+  touch-action: pan-y;
+}
+dialog.wg-achievements {
+  --wg-ink: #183044;
+  --wg-paper: white;
+  --wg-accent: #115a71;
+  --wg-edge: #adcbd7;
+  --wg-tint: #eaf5f8;
+  background: var(--wg-tint);
+  border: 3px solid var(--wg-accent);
+  border-radius: 24px;
+  text-align: start;
+  width: min(94vw, 880px);
+  max-width: 96vw;
+  max-height: min(92dvh, 870px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--wg-ink);
+  font:
+    700 1rem/1.25 system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  box-shadow: 0 14px 54px #091d3f66;
+}
+.wg-achievements:not([open]) {
+  display: none;
+}
+.wg-achievements[open] {
+  display: flex;
+  flex-flow: column;
+}
+.wg-achievements::backdrop {
+  background: #08143299;
+  backdrop-filter: blur(4px);
+}
+.wg-achievements .wg-header {
+  display: flex;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  gap: 14px;
+  padding: 12px 22px;
+  flex: none;
+  color: white;
+  background: var(--wg-accent);
+}
+.wg-achievements .wg-hero {
+  height: 86px;
+  width: 84px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 2px #13284544);
+}
+.wg-achievements .wg-heading {
+  flex: 1;
+  min-width: 0;
+}
+.wg-achievements .wg-title {
+  font-family: inherit;
+  font-weight: 900;
+  font-size: clamp(1.3rem, 4.5vw, 2rem);
+  line-height: 1.15;
+  color: inherit;
+  margin: 0 0 5px;
+  text-transform: none;
+  letter-spacing: normal;
+  -webkit-text-stroke: 0;
+  overflow-wrap: anywhere;
+}
+.wg-achievements .wg-count {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 4px 12px;
+  background: #0003;
+  font-size: 0.92rem;
+  font-weight: 800;
+  unicode-bidi: isolate;
+}
+.wg-achievements .wg-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 16px;
+  gap: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.wg-achievements .wg-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 15px;
+  border-radius: 16px;
+  border: 2px solid var(--wg-edge);
+  background: var(--wg-paper);
+  position: relative;
+}
+.wg-achievements .wg-item[data-pinned='true'] {
+  border-color: var(--wg-accent);
+}
+.wg-achievements .wg-icon {
+  border-radius: 50%;
+  width: 58px;
+  aspect-ratio: 1;
+  flex: none;
+  background: var(--wg-tint);
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+}
+.wg-achievements .wg-art {
+  display: block;
+  width: 100%;
+  height: 54px;
+  object-fit: contain;
+}
+.wg-achievements .wg-copy {
+  display: flex;
+  flex-flow: column;
+  min-width: 0;
+  align-self: stretch;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.wg-achievements .wg-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  justify-content: space-between;
+}
+.wg-achievements .wg-name {
+  font-weight: 900;
+  font-size: 1.08rem;
+  margin: 0;
+  line-height: 1.17;
+  color: var(--wg-ink);
+}
+.wg-achievements .wg-description {
+  margin: 4px 0 12px;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: start;
+}
+.wg-achievements .wg-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+.wg-achievements .wg-tier {
+  background: var(--wg-tint);
+  font-weight: 800;
+  padding: 6px 3px;
+  min-width: 30px;
+  flex: auto;
+  text-align: center;
+  border-radius: 9px;
+  font-size: 0.83rem;
+  direction: ltr;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.wg-achievements .wg-tier[data-state='next'] {
+  outline: 2px solid var(--wg-accent);
+  outline-offset: -2px;
+  color: var(--wg-accent);
+}
+.wg-achievements .wg-tier[data-state='earned'] {
+  color: #593304;
+  background: linear-gradient(#ffe887, #ffbd30);
+}
+.wg-achievements .wg-tier[data-state='earned']::before {
+  content: '✓';
+  font-size: 0.74rem;
+  margin-right: 2px;
+}
+.wg-achievements .wg-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  margin-top: 10px;
+  line-height: 1.25;
+}
+.wg-achievements .wg-rank {
+  margin-inline-end: auto;
+  color: var(--wg-accent);
+  font-weight: 900;
+}
+.wg-achievements .wg-record,
+.wg-achievements .wg-ratio {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wg-achievements button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 25px;
+  font-family: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+  font-weight: 800;
+  flex-shrink: 0;
+  letter-spacing: normal;
+  text-shadow: none;
+  text-transform: none;
+  border: 0;
+}
+.wg-achievements button:focus-visible {
+  outline: 3px solid #2350f2;
+  outline-offset: 3px;
+}
+.wg-achievements .wg-pin {
+  min-height: 36px;
+  max-width: 48%;
+  font-size: 0.86rem;
+  line-height: 1.1;
+  padding: 5px 11px;
+  color: var(--wg-accent);
+  background: var(--wg-tint);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wg-achievements .wg-pin[aria-pressed='true'] {
+  background: var(--wg-accent);
+  color: white;
+}
+.wg-achievements .wg-close {
+  width: 42px;
+  height: 42px;
+  color: var(--wg-accent);
+  background: white;
+  font: 800 28px/1 system-ui;
+}
+.wg-achievements .wg-warning {
+  padding: 8px;
+  color: var(--wg-ink);
+  font-size: 0.94rem;
+  text-align: center;
+}
+@media (max-width: 750px) {
+  .wg-achievements .wg-list {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    gap: 10px;
+  }
+  .wg-achievements .wg-item {
+    padding: 12px;
+    gap: 9px;
+  }
+  .wg-achievements .wg-hero {
+    width: 58px;
+    height: 66px;
+  }
+  .wg-achievements .wg-header {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .wg-achievements .wg-icon {
+    width: 44px;
+  }
+  .wg-achievements .wg-art {
+    height: 44px;
+  }
+}
+@media (max-width: 430px) {
+  .wg-achievements .wg-count {
+    padding: 4px 8px;
+    font-size: clamp(0.78rem, 3.4vw, 0.92rem);
+  }
+  .wg-achievements .wg-icon {
+    position: absolute;
+    top: 10px;
+    inset-inline-start: 10px;
+    width: 38px;
+  }
+  .wg-achievements .wg-art {
+    height: 38px;
+  }
+  .wg-achievements .wg-row {
+    padding-inline-start: 45px;
+  }
+  .wg-achievements .wg-description {
+    margin: 8px 0 10px;
+  }
+  .wg-achievements .wg-pin {
+    padding: 6px 9px;
+  }
+  .wg-achievements .wg-name {
+    font-size: 1.02rem;
+  }
+}
+@media (max-height: 500px) {
+  .wg-achievements .wg-header {
+    padding: 6px 14px;
+    gap: 10px;
+  }
+  .wg-achievements .wg-hero {
+    width: 45px;
+    height: 46px;
+  }
+  .wg-achievements .wg-title {
+    font-size: 1.2rem;
+    margin: 0;
+  }
+  .wg-achievements .wg-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .wg-achievements .wg-count {
+    font-size: 0.84rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wg-achievements[open],
+  .wg-achievements * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
