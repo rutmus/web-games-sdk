@@ -1,0 +1,86 @@
+# Using the SDK across several games
+
+## Separate play counts from detailed analytics
+
+Importing a module sends nothing. To count game starts, configure your own endpoint, allow the production origin and provide a privacy button with `data-open-privacy`. Style the native dialog with `#game-privacy` or set `dialogId: false` to use your own controls.
+
+```ts
+import { mountPrivacy } from '@rutmus/web-games-sdk/privacy'
+import { mountDiscovery } from '@rutmus/web-games-sdk/discovery'
+
+const privacy = mountPrivacy({
+  id: 'orbit',
+  origins: ['https://orbit.example'],
+  countUrl: 'https://orbit.example/count',
+})
+
+const disconnect = privacy.connectDiscovery((allowed) =>
+  mountDiscovery(
+    { id: 'orbit', url: 'https://orbit.example/', token: publicIngestionKey },
+    allowed,
+  ),
+)
+
+// Dispatch once per actual start. A restart counts as another play.
+window.dispatchEvent(new Event('game:start'))
+
+// On teardown
+disconnect()
+privacy.destroy()
+```
+
+- Counts default to off. The count request contains only `{ game: 'orbit', action: 'game_start' }`. It carries no SDK identifier, cookies or referrer. Configure your endpoint's origin policy and log retention. Like any HTTP request, it reaches a server that can see the network address.
+- Set `countsByDefault: true` only when appropriate for your game. Migrate an existing on/off preference with `countKey` and a previous dated denial with `legacyKey` (`{allow:false, until:epochMilliseconds}`). Keep the same game ID to retain the separate `game.stats.<id>.v1` opt-in. Global Privacy Control, Do Not Track and storage failures disable sharing.
+- Discovery requires a separate opt-in. It sends one page view and one first play per active session. Turning counts off revokes the detailed ID. Turning them back on alone does not grant detailed consent. For your own adapter, check `allowed()` before each send and return a cleanup function.
+- Use `privacy.change(boolean)`, `privacy.enabled()`, and `privacy.open()` to control the master switch. For a custom count event set `event`, or use `event: false` and call `privacy.start()` directly. Dispatching both counts twice.
+- Discovery accepts `startEvent`, a fixed `project`, optional extra exact `paths` and `support: { attribute: 'data-support', destination: 'help' }`. A click on a marked element sends the fixed destination after consent. Only the canonical page path is reported.
+
+## Game events and browser state
+
+```ts
+import { createGame } from '@rutmus/web-games-sdk'
+
+const game = createGame({
+  id: 'orbit',
+  name: 'Orbit',
+  analytics: (metric) => console.log(metric.event),
+  lifecycle: {
+    onPause: () => pauseIfPlaying(),
+    onResume: () => offerResume(),
+    onChange: ({ online }) => setNetworkStatus(online),
+  },
+})
+game.init()
+game.analytics.consent(playerAcceptedMetrics)
+await game.events.start()
+await game.events.pause()
+await game.events.resume()
+await game.events.end('win')
+game.destroy()
+```
+
+The application supplies the callbacks and the consent decision. A configured `privacy` controller also gates the sink. Revoking the master switch clears the sink's consent. The event helper records explicit transitions, ignores duplicate transitions and accepts win, loss, draw, completed or abandoned. A false result means no metric was delivered. A transition can still change play state while analytics is disabled. Use one source of `game_started` for each provider.
+
+Use `createGameEvents(metrics)` from `/analytics` or `mountLifecycle(options)` from `/lifecycle` independently. Read initial state with `getState()`. The controller reports visibility, freeze, page history and connectivity changes and deduplicates overlapping pause reasons. The game owns timers, manual pause, audio and multiplayer reconnection. Call `destroy()` on teardown.
+
+## Build and verify
+
+```sh
+npx web-games-sdk build game.json public
+npx web-games-sdk game.json public --check
+npx web-games-sdk audit ./orbit ./forest --json --strict
+```
+
+The original command without `build` still works. See the [static build guide](static.md) for required settings and output ownership. Additional options are independent.
+
+- Set `installHash: true` to consume `#install` alongside `?install=1` on routes where this fragment is reserved for installation.
+- `privacy` uses the options above. With `measurement`, both use the same game ID. Set `measurement.id` to retain an existing identifier. `lifecycle: true` exposes `window.gameLifecycle` and emits `game:lifecycle` with `{paused, online}` on changes. Static builds with SEO insert ordered scripts in the managed head. With SEO disabled, load the generated scripts yourself.
+- Optional `navigation` takes `catalog`, `support` and `source`. Static builds update anchors marked like `<a data-sdk-catalog href="">Games</a>` or `<a data-sdk-support href="">Support</a>`. Existing unmarked links stay unchanged.
+- Set `render: "framework"` with SEO settings to generate `game-page.json` containing metadata, guide, JSON-LD, profile content and optional links. Render those fields in your framework. Load enabled scripts with `defer` in order, privacy first, then lifecycle and discovery. The generated controller is available as `window.gamePrivacy`. Keep private keys out of build inputs.
+- For a custom bundler, `buildGame(config, html?)` from `/build` returns `{ files, install, scripts, links }` without reading or writing disk. The CLI adds browser bundles, feedback assets and the receipt.
+
+## Reading an audit
+
+Supply one directory per game with `game.json` or `game-sdk.json`. The command inspects common source locations, package pins, and receipts in public, dist or the game root. It never runs project scripts. The grid uses `wired` for detected calls or script references, `config` for settings without detected wiring, `custom` for recognized local integrations and `-` for no match. A static scan can miss aliases and dynamic loaders or count unused code. Verify gameplay, consent and deployment separately.
+
+Use `--json` for a report and `--strict` to fail CI on findings. Keep the build's `--check` step for exact output comparisons.

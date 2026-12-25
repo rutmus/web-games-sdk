@@ -183,6 +183,7 @@ For standalone install, viewport and feedback scripts, see the [static build gui
 
 - [Runtime configuration, saves and privacy](docs/integration.md)
 - [Languages, vocabulary and per-game translations](docs/localization.md)
+- [Privacy controls, analytics, lifecycle, builds and multi-game audits](docs/platform.md)
 - [Static builds and PWA installation](docs/static.md)
 - [Multiplayer authentication and request flow](docs/rooms.md)
 - [Search, FAQs and referral measurement](docs/search.md)

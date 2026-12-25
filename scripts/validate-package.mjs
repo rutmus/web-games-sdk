@@ -51,7 +51,7 @@ try {
   for (const path of paths)
     assert.match(
       path,
-      /^(?:dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/cli\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
+      /^(?:dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/(?:cli|audit)\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
       path,
     )
   writeFileSync(join(tmp, 'package.json'), JSON.stringify({ private: true, type: 'module' }))

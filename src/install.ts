@@ -128,19 +128,24 @@ export function mountInstaller(options: InstallOptions, i18n = createI18n().i18n
     if (event.target instanceof Element && event.target.closest('[data-install-game]'))
       void install()
   }
+  function checkInstallLink() {
+    if (disposed) return
+    const url = new URL(location.href)
+    const hash = options.installHash === true && url.hash === '#install'
+    const query = url.searchParams.get('install') === '1'
+    if (!hash && !query) return
+    if (query) url.searchParams.delete('install')
+    if (hash) url.hash = ''
+    history.replaceState(history.state, '', url)
+    show()
+  }
   function init() {
     sync()
     document.addEventListener('click', clicked)
     // React StrictMode can dispose and remount the provider in the same task.
     // Only a surviving listener may consume a one-shot installation link.
-    queueMicrotask(() => {
-      if (disposed) return
-      const url = new URL(location.href)
-      if (url.searchParams.get('install') !== '1') return
-      url.searchParams.delete('install')
-      history.replaceState(history.state, '', url)
-      show()
-    })
+    if (options.installHash === true) window.addEventListener('hashchange', checkInstallLink)
+    queueMicrotask(checkInstallLink)
     if (worker && 'serviceWorker' in navigator && window.isSecureContext) {
       nav.serviceWorker.register(worker).catch(() => {})
     }
@@ -155,6 +160,7 @@ export function mountInstaller(options: InstallOptions, i18n = createI18n().i18n
     destroy() {
       unsubscribe()
       disposed = true
+      window.removeEventListener('hashchange', checkInstallLink)
       window.removeEventListener('appinstalled', done)
       standalone.removeEventListener?.('change', sync)
       window.removeEventListener('beforeinstallprompt', capture)

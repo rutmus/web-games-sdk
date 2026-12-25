@@ -5,6 +5,8 @@ export interface InstallOptions {
   panel?: string
   /** Register only when a local path is explicitly supplied. */
   worker?: string
+  /** Also accept one-shot #install links on fragment-safe routes. */
+  installHash?: boolean
 }
 export function localPath(path: string) {
   if (
@@ -29,6 +31,7 @@ export function installOptions(options: InstallOptions) {
   const name = gameName(options.name)
   return {
     name,
+    ...(options.installHash === true ? { installHash: true } : {}),
     icon: localPath(options.icon),
     accent: color(options.accent ?? '#ffd670'),
     panel: color(options.panel ?? '#192437'),
