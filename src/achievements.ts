@@ -1,5 +1,7 @@
 import { createSaveSlot } from './saves.js'
 import type { StorageBackend } from './services.js'
+export { badgeLabels } from './badges.js'
+export type { BadgeOptions, BadgeLabels } from './badges.js'
 export { mountAchievements, achievementLabels } from './medals.js'
 export type { AchievementUIOptions, AchievementLabels } from './medals.js'
 
@@ -32,6 +34,7 @@ interface Entry {
 }
 interface State {
   entries: Record<string, Entry>
+  featured?: string | null
   pin: string | null
   runs: string[]
 }
@@ -45,6 +48,7 @@ function valid(s: unknown): s is State {
   return (
     !!v &&
     (v.pin === null || safeId(v.pin)) &&
+    (v.featured == null || safeId(v.featured)) &&
     validStrings(v.runs) &&
     !!v.entries &&
     typeof v.entries === 'object' &&
@@ -151,6 +155,7 @@ export function createAchievements({
       nextTarget: d.tiers[tier] ?? null,
       completed: tier === d.tiers.length,
       pinned: state.pin === id,
+      featured: state.featured === id && tier > 0,
       rewards: d.rewards?.slice(0, tier).filter((r): r is string => !!r) ?? [],
     }
   }
@@ -279,6 +284,16 @@ export function createAchievements({
       if (id !== null) def(id)
       edit((s) => {
         s.pin = id
+        return true
+      })
+    },
+    feature: (id: string | null) => {
+      if (id !== null) def(id)
+      edit((s) => {
+        if (id !== null && record(s, id).tier === 0)
+          throw Error('Earn this badge before wearing it')
+        if ((s.featured ?? null) === id) return false
+        s.featured = id
         return true
       })
     },

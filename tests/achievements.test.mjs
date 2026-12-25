@@ -225,3 +225,117 @@ test('one save and update per action, invalid batches have no partial effect', (
   assert.equal(writes, 1)
   assert.equal(updates, 1)
 })
+
+test('wearing an earned badge is independent of the tracked goal, persists and upgrades in place', () => {
+  const s = make().window.localStorage
+  const store = create(opts(s))
+  const r = store.startRun()
+  assert.throws(() => store.feature('chain'), /Earn/)
+  assert.throws(() => store.feature('invalid'))
+  r.report('shots')
+  r.report('shots')
+  store.feature('shots')
+  assert.equal(store.getProgress('shots').featured, true)
+  assert.equal(store.getProgress('chain').pinned, true)
+  const other = create(opts(s))
+  assert.equal(other.getProgress('shots').featured, true)
+  other.startRun().report('shots')
+  store.refresh()
+  assert.equal(store.getProgress('shots').tier, 2)
+  assert.equal(store.getProgress('shots').featured, true)
+  r.report('chain', 3)
+  store.feature('chain')
+  assert.equal(store.getProgress('shots').featured, false)
+  assert.equal(store.getProgress('chain').featured, true)
+  store.feature(null)
+  assert.equal(
+    create(opts(s))
+      .getAll()
+      .some((x) => x.featured),
+    false,
+  )
+})
+test('collectible gallery previews all targets, keeps previews separate from unlocks and crowns the final tier', async () => {
+  const { window: w } = make()
+  const doc = w.document
+  const { GameAchievements: sdk } = runInNewContext(
+    readFileSync('dist/achievements.global.js', 'utf8') + ';({GameAchievements})',
+    { document: doc, MutationObserver: w.MutationObserver, setTimeout, clearTimeout },
+  )
+  const a = sdk.createAchievements({
+    ...opts(w.localStorage),
+    definitions: [
+      metric('chain', 'max', [2, 3, 5, 8, 12, 20]),
+      metric('speed', 'min', [30, 20, 10]),
+    ],
+  })
+  const launcher = doc.querySelector('button')
+  const showcase = doc.createElement('i')
+  launcher.append(showcase)
+  const tracker = doc.querySelector('aside'),
+    notification = doc.querySelector('output')
+  const ui = sdk.mountAchievements({
+    achievements: a,
+    launcher,
+    tracker,
+    notification,
+    badges: { shape: 'crystal', showcase },
+    describe: (id) => ({ name: id, description: 'Play', image: id + '.png' }),
+  })
+  const q = (selector) => ui.dialog.querySelector(selector)
+  ui.dialog.showModal = () => ui.dialog.setAttribute('open', '')
+  ui.dialog.close = () => ui.dialog.removeAttribute('open')
+  ui.open()
+  assert.equal(q('.wg-emblem .wg-badge').dataset.level, '0')
+  assert.equal(q('.wg-wear'), null)
+  assert.equal(q('.wg-step'), null)
+  assert.equal(q('.wg-explore .wg-badge').dataset.level, '1')
+  assert.equal(showcase.hidden, true)
+  q('.wg-intro').click()
+  const steps = Array.from(ui.dialog.querySelectorAll('.wg-step'))
+  assert.equal(steps.length, 6)
+  assert.equal(
+    new Set(steps.map((x) => x.querySelector('.wg-badge').style.backgroundImage)).size,
+    6,
+  )
+  assert.deepEqual(
+    steps.map((x) => x.querySelector('.wg-threshold').textContent),
+    ['2', '3', '5', '8', '12', '20'],
+  )
+  assert.equal(a.getRecentlyUnlocked().length, 0)
+  assert.equal(w.localStorage.length, 0)
+  const run = a.startRun()
+  run.report('chain', 2)
+  assert.equal(q('.wg-emblem .wg-badge').dataset.level, '1')
+  assert.equal(notification.querySelector('.wg-badge').dataset.level, '1')
+  q('.wg-wear').click()
+  assert.equal(showcase.firstChild.dataset.level, '1')
+  q('[data-id=speed] .wg-pin').click()
+  assert.equal(tracker.querySelector('.wg-name').textContent, 'speed')
+  run.report('chain', 22)
+  assert.equal(showcase.firstChild.dataset.level, '6')
+  assert.equal(q('.wg-emblem .wg-badge').dataset.level, '6')
+  assert.equal(q('[data-id=chain] .wg-pin'), null)
+  assert.equal(q('[data-id=chain] .wg-meter'), null)
+  assert.equal(ui.dialog.querySelectorAll('.wg-step[data-state=earned]').length, 6)
+  assert.match(q('.wg-count').textContent, /1 \/ 2/)
+  for (const code of 'en he ar es pt fr de it ru ja ko zh'.split(' ')) {
+    doc.documentElement.lang = code
+    await new Promise((f) => setTimeout(f, 0))
+    const words = sdk.badgeLabels(code)
+    assert.equal(
+      Object.values(words).every((x) => !!x),
+      true,
+    )
+    assert.ok(q('.wg-hint').textContent.includes(words.hint))
+    assert.ok(q('.wg-wear').textContent.includes(words.wearing))
+    assert.ok(q('.wg-prize').textContent.includes(words.stages))
+    assert.equal(ui.dialog.dir, ['ar', 'he'].includes(code) ? 'rtl' : 'ltr')
+  }
+  q('.wg-wear').click()
+  assert.equal(showcase.hidden, true)
+  assert.equal(showcase.childElementCount, 0)
+  assert.equal(a.getProgress('speed').pinned, true)
+  ui.destroy()
+  w.close()
+})
