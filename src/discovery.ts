@@ -34,10 +34,26 @@ export type DiscoveryConfig = {
   region?: 'eu' | 'us'
   /** Use a custom HTTPS ingestion origin instead of a hosted region. */
   host?: string
+  /** Optional fixed identifiers. No link targets or DOM text are transmitted. */
+  project?: string
+  support?: { attribute: string; destination: string }
+  startEvent?: string
+  /** Also allow these exact routes. Events still use the canonical URL. */
+  paths?: string[]
 }
 
 // Only these fields may cross the boundary from build settings to browser code.
-function settings({ id, url, token, region, host }: DiscoveryConfig) {
+function settings({
+  id,
+  url,
+  token,
+  region,
+  host,
+  project,
+  support,
+  startEvent,
+  paths,
+}: DiscoveryConfig) {
   if (
     typeof id !== 'string' ||
     !/^[a-z0-9-]+$/.test(id) ||
@@ -54,23 +70,57 @@ function settings({ id, url, token, region, host }: DiscoveryConfig) {
       throw Error('Use public HTTPS addresses without credentials, queries or fragments')
   }
   if (origin.pathname !== '/') throw Error('Expected an ingestion origin')
-  return { id, url: start.href, token, host: origin.origin }
+  for (const value of [project, startEvent])
+    if (value !== undefined && (typeof value !== 'string' || !/^[a-z0-9_:-]+$/.test(value)))
+      throw Error('Invalid event setting')
+  if (
+    support !== undefined &&
+    (typeof support?.attribute !== 'string' ||
+      !/^data-[a-z0-9-]+$/.test(support.attribute) ||
+      typeof support.destination !== 'string' ||
+      !/^[a-z0-9-]+$/.test(support.destination))
+  )
+    throw Error('Invalid support event')
+  if (
+    paths !== undefined &&
+    (!Array.isArray(paths) ||
+      paths.some((v) => typeof v !== 'string' || !/^\/(?!\/)[a-zA-Z0-9_/-]*$/.test(v)))
+  )
+    throw Error('Invalid measurement paths')
+  return {
+    id,
+    url: start.href,
+    token,
+    host: origin.origin,
+    project,
+    startEvent,
+    paths,
+    support: support && { attribute: support.attribute, destination: support.destination },
+  }
 }
 
 // This function is also emitted as a standalone browser script. Pass all dependencies explicitly.
 function activate(
-  { id, url, token, host }: ReturnType<typeof settings>,
+  { id, url, token, host, project, support, startEvent, paths }: ReturnType<typeof settings>,
   classify: typeof aiReferral,
+  allowed?: () => boolean,
 ) {
   const start = new URL(url)
-  if (location.origin !== start.origin || location.pathname !== start.pathname) return () => {}
+  if (
+    location.origin !== start.origin ||
+    (location.pathname !== start.pathname && !paths?.includes(location.pathname))
+  )
+    return () => {}
   const controller = new AbortController()
   const options = { signal: controller.signal }
   const key = 'game.stats.' + id + '.v1'
   const blocked = () =>
-    navigator.doNotTrack === '1' ||
+    (allowed && !allowed()) ||
+    ['1', 'yes'].includes(navigator.doNotTrack ?? '') ||
     (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+  let revoked = false
   const read = () => {
+    if (revoked) return ''
     try {
       const value = JSON.parse(localStorage.getItem(key) || 'null')
       if (value?.until > Date.now() && typeof value.id === 'string' && !blocked())
@@ -89,10 +139,11 @@ function activate(
   let view = false,
     played = false,
     returning = false,
+    visitorId = '',
     session = ''
   const send = (event: string) => {
     const visitor = read()
-    if (!visitor || !session) return
+    if (!visitor || visitor !== visitorId || !session) return
     const properties = {
       distinct_id: visitor,
       $session_id: session,
@@ -106,6 +157,8 @@ function activate(
       $geoip_disable: true,
       $ip: null,
       site: id,
+      ...(project ? { project } : {}),
+      ...(event === 'support_click' && support ? { destination: support.destination } : {}),
       returning_browser: returning,
     }
     try {
@@ -129,10 +182,12 @@ function activate(
   }
   const update = (existing: boolean) => {
     const enabled = read()
-    if (!enabled) {
+    if (!enabled || visitorId !== enabled) {
+      visitorId = enabled
       view = played = false
       session = ''
-    } else if (!view && typeof globalThis.crypto?.randomUUID === 'function') {
+    }
+    if (enabled && !view && typeof globalThis.crypto?.randomUUID === 'function') {
       session = crypto.randomUUID()
       view = true
       returning = existing
@@ -145,6 +200,7 @@ function activate(
     (e) => {
       const box = e.target
       if (!(box instanceof HTMLInputElement) || !box.matches('input[data-game-stats]')) return
+      revoked = true
       try {
         if (box.checked && !blocked()) {
           localStorage.setItem(
@@ -152,6 +208,7 @@ function activate(
             JSON.stringify({ id: crypto.randomUUID(), until: Date.now() + 180 * 86400000 }),
           )
         } else localStorage.removeItem(key)
+        revoked = false
       } catch {}
       update(false)
     },
@@ -164,9 +221,10 @@ function activate(
     },
     options,
   )
+  window.addEventListener('pageshow', () => update(true), options)
   window.addEventListener('game:preferences', () => queueMicrotask(sync), options)
   window.addEventListener(
-    'game:start',
+    startEvent ?? 'game:start',
     () => {
       if (!view || played || !read()) return
       played = true
@@ -174,15 +232,31 @@ function activate(
     },
     options,
   )
+  if (support)
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (
+          !e.defaultPrevented &&
+          e.target instanceof Element &&
+          e.target.closest('[' + support.attribute + ']')
+        )
+          send('support_click')
+      },
+      options,
+    )
   update(true)
   return () => controller.abort()
 }
 
-export function mountDiscovery(config: DiscoveryConfig) {
-  return activate(settings(config), aiReferral)
+export function mountDiscovery(config: DiscoveryConfig, allowed?: () => boolean) {
+  return activate(settings(config), aiReferral, allowed)
 }
 
-export function discoveryScript(config: DiscoveryConfig) {
+export function discoveryScript(config: DiscoveryConfig, gated = false) {
   const value = JSON.stringify(settings(config)).replaceAll('<', '\\u003c')
-  return '(' + activate.toString() + ')(' + value + ', ' + aiReferral.toString() + ');\n'
+  const script = '(' + activate.toString() + ')(' + value + ', ' + aiReferral.toString()
+  return gated
+    ? 'window.gamePrivacy?.connectDiscovery(allowed => ' + script + ', allowed));\n'
+    : script + ');\n'
 }

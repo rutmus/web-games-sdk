@@ -6,12 +6,19 @@ export interface Metric {
 }
 export type MetricSink = (metric: Metric) => void | Promise<void>
 
-export function createMetrics(sink?: MetricSink) {
+export function createMetrics(sink?: MetricSink, gate?: () => boolean) {
   let allowed = false
   let id = ''
   function enabled() {
     const nav = globalThis.navigator as (Navigator & { globalPrivacyControl?: boolean }) | undefined
-    return !!(allowed && sink && nav && !nav.globalPrivacyControl && nav.doNotTrack !== '1')
+    return !!(
+      allowed &&
+      sink &&
+      nav &&
+      !nav.globalPrivacyControl &&
+      !['1', 'yes'].includes(nav.doNotTrack ?? '') &&
+      (!gate || gate())
+    )
   }
   return {
     enabled,

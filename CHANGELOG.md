@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — 2026-12-25
+
+- Add optional privacy controls with separate choices for anonymous starts and detailed analytics. Support previous preferences, production origins and cross-tab changes.
+- Add typed play transitions and lifecycle callbacks for visibility, browser history, freezing and connectivity. Add opt-in installation via `#install`.
+- Share a build plan across the CLI, static HTML and framework apps. Generate optional navigation, page metadata and ordered browser scripts.
+- Add a read-only `web-games-sdk audit` command for comparing source wiring, versions and generated assets across games. Use `--json --strict` for CI.
+- Keep existing CLI syntax and opt-in discovery. Support explicit alternate paths, start events and a fixed support-click event.
+
 ## 0.4.2 — 2026-12-24
 
 - Merging a version bump into `main` now creates a GitHub Release at the tested commit and publishes both npm packages at the same version.

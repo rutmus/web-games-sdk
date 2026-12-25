@@ -1,3 +1,9 @@
+import { createGameEvents } from './analytics.js'
+import { mountPrivacy, type PrivacyOptions, type Privacy } from './privacy.js'
+import { mountLifecycle, type LifecycleOptions } from './lifecycle.js'
+export * from './analytics.js'
+export * from './privacy.js'
+export * from './lifecycle.js'
 import { createI18n, type I18nOptions } from './i18n.js'
 import { mountViewport } from './viewport.js'
 import { mountInstaller } from './install.js'
@@ -31,6 +37,8 @@ export interface GameConfig {
   install?: Omit<InstallOptions, 'name'>
   feedback?: Omit<FeedbackOptions, 'name'>
   analytics?: MetricSink
+  privacy?: Omit<PrivacyOptions, 'id'>
+  lifecycle?: LifecycleOptions
   reportErrors?: boolean
   supportUrl?: string
   /** Optional destination for a game collection or home page. */
@@ -54,7 +62,12 @@ export function createGame(config: GameConfig) {
     }
   }
   const audio = createAudio()
-  const analytics = createMetrics(config.analytics)
+  let privacy: Privacy | undefined
+  const analytics = createMetrics(
+    config.analytics,
+    config.privacy ? () => privacy?.enabled() === true : undefined,
+  )
+  const events = createGameEvents(analytics)
   const cleanups: (() => void)[] = []
   let mounted = false
   let install: ReturnType<typeof mountInstaller> | undefined
@@ -64,6 +77,8 @@ export function createGame(config: GameConfig) {
     install = undefined
     feedback = undefined
     mounted = false
+    privacy = undefined
+    events.reset()
     analytics.consent(false)
     void audio.destroy().catch(() => {})
   }
@@ -71,6 +86,11 @@ export function createGame(config: GameConfig) {
     if (mounted || typeof document === 'undefined') return
     try {
       restore()
+      if (config.privacy) {
+        privacy = mountPrivacy({ ...config.privacy, id: config.id }, () => analytics.consent(false))
+        cleanups.push(privacy.destroy)
+      }
+      if (config.lifecycle) cleanups.push(mountLifecycle(config.lifecycle).destroy)
       if (config.viewport !== false) cleanups.push(mountViewport())
       if (config.install) {
         install = mountInstaller({ ...config.install, name }, i18n)
@@ -98,6 +118,10 @@ export function createGame(config: GameConfig) {
     storage,
     i18n,
     analytics,
+    events,
+    get privacy() {
+      return privacy
+    },
     audio,
     install: { prompt: () => install?.install() },
     feedback: { open: (source?: string, running?: boolean) => feedback?.open(source, running) },
