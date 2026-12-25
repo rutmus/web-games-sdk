@@ -2,7 +2,7 @@
 import { readFile, writeFile, mkdir, rename, rm, lstat } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { validateLabels } from '../dist/languages.js'
+import { validateLabels, validateCatalogPath } from '../dist/languages.js'
 import { buildGame } from '../dist/build.js'
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const args = process.argv.slice(2)
@@ -72,11 +72,12 @@ if (args[0] === 'audit') {
       !settings ||
       typeof settings !== 'object' ||
       Array.isArray(settings) ||
-      Object.keys(settings).some((k) => !['labels', 'scope', 'hydrate'].includes(k)) ||
+      Object.keys(settings).some((k) => !['labels', 'scope', 'hydrate', 'catalog'].includes(k)) ||
       (settings.hydrate !== undefined && typeof settings.hydrate !== 'boolean') ||
       (settings.scope !== undefined && typeof settings.scope !== 'string')
     )
       throw Error('Invalid language configuration')
+    if (settings.catalog !== undefined) validateCatalogPath(settings.catalog)
     validateLabels(settings.labels === undefined ? {} : settings.labels)
     files['game-language.js'] = await wrap(
       'languages',

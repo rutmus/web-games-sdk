@@ -160,3 +160,98 @@ test('CLI emits opt-in language bundle, checks hashes, leaves default games alon
     rmSync(tmp, { recursive: true, force: true })
   }
 })
+
+test('a game catalog localizes live counters and keeps untranslated identifiers intact', async () => {
+  const { window: w } = browser()
+  const dir = w.document.querySelector('main')
+  dir.innerHTML =
+    '<button title="Buy">Buy</button><b>3 pieces!</b><span>Galaxy staff · 15 coins</span><i>Unknown name</i><u data-player-name>Buy</u><em translate="no">Buy</em><input value="Buy" placeholder="Buy"><select><option value="b">Buy</option><option>Buy</option></select>'
+  const ready = [],
+    paths = []
+  w.document.addEventListener('game:catalog-ready', (e) => ready.push(e.detail.lang))
+  w.fetch = async (path, options) => {
+    assert.equal(options.credentials, 'omit')
+    assert.equal(options.redirect, 'error')
+    paths.push(path)
+    return {
+      ok: true,
+      json: async () => ({
+        compose: true,
+        labels: { Buy: 'קנייה', 'Galaxy staff': 'מטה הגלקסיה', coins: 'מטבעות' },
+        templates: { '{0} pieces!': '{0} שברים!' },
+      }),
+    }
+  }
+  const a = mountLanguages({ id: 'game', catalog: '/locales/{lang}.json' })
+  await tick()
+  assert.deepEqual(paths, ['/locales/he.json'])
+  assert.equal(dir.querySelector('b').textContent, '3 שברים!')
+  assert.equal(dir.querySelector('button').title, 'קנייה')
+  assert.equal(dir.querySelector('span').textContent, 'מטה הגלקסיה · 15 מטבעות')
+  assert.equal(dir.querySelector('u').textContent, 'Buy')
+  assert.equal(dir.querySelector('em').textContent, 'Buy')
+  assert.deepEqual(
+    [...dir.querySelectorAll('option')].map((x) => [x.textContent, x.value]),
+    [
+      ['קנייה', 'b'],
+      ['Buy', 'Buy'],
+    ],
+  )
+  assert.equal(dir.querySelector('input').value, 'Buy')
+  assert.equal(dir.querySelector('input').placeholder, 'קנייה')
+  assert.equal(dir.querySelector('i').textContent, 'Unknown name')
+  dir.querySelector('b').textContent = '12 pieces!'
+  await tick()
+  assert.equal(dir.querySelector('b').textContent, '12 שברים!')
+  assert.equal(a.text('Buy'), 'קנייה')
+  a.choose('en')
+  assert.equal(dir.querySelector('b').textContent, '12 pieces!')
+  assert.equal(dir.querySelector('input').placeholder, 'Buy')
+  a.choose('he')
+  assert.equal(paths.length, 1)
+  assert.deepEqual(ready, ['he', 'en', 'he'])
+  a.destroy()
+  assert.equal(dir.querySelector('span').textContent, 'Galaxy staff · 15 coins')
+  w.close()
+})
+test('failed or stale catalogs cannot replace the current language or write HTML', async () => {
+  const { window: w } = browser()
+  let finish
+  const errors = []
+  w.document.addEventListener('game:catalog-error', (e) => errors.push(e.detail.lang))
+  w.fetch = (path) =>
+    path.includes('/he.') ? new Promise((r) => (finish = r)) : Promise.resolve({ ok: false })
+  const a = mountLanguages({ id: 'race', catalog: '/i18n/{lang}.json' })
+  a.choose('ja')
+  finish({ ok: true, json: async () => ({ labels: { Play: '<i>שחק</i>' } }) })
+  await tick()
+  assert.deepEqual(errors, ['ja'])
+  assert.equal(a.text('Play'), packs.ja.play)
+  a.choose('he')
+  assert.equal(w.document.querySelector('button').textContent.trim(), '<i>שחק</i>')
+  assert.equal(w.document.querySelector('button i'), null)
+  a.destroy()
+  w.close()
+})
+test('catalog paths, placeholders and composed messages are bounded and opt-in', async () => {
+  const { validateCatalogPath, compileCatalog } = await import('../dist/languages.js')
+  for (const path of [
+    'https://other.test/{lang}.json',
+    '//bad/{lang}.json',
+    '/{lang}/../x.json',
+    '/text.json',
+    false,
+  ])
+    assert.throws(() => validateCatalogPath(path))
+  assert.throws(() =>
+    compileCatalog({ labels: {}, templates: { 'level {0}': 'level' } }, new Map()),
+  )
+  assert.throws(() => compileCatalog({ labels: {}, templates: { '{1}{0}': '{1}{0}' } }, new Map()))
+  assert.throws(() => compileCatalog({ labels: { oops: 0 } }, new Map()))
+  const f = compileCatalog(
+    { labels: { Buy: 'Kaufen' }, templates: { '{0} of {1}': '{1} / {0}' } },
+    new Map(),
+  )
+  assert.equal(f('3 of 20'), '20 / 3')
+  assert.equal(f('buy 8'), undefined)
+})

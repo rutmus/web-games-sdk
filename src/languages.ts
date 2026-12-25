@@ -1,3 +1,5 @@
+import { checkPath, compileCatalog, normalize, type Catalog } from './catalog.js'
+export { checkPath as validateCatalogPath, compileCatalog, type Catalog } from './catalog.js'
 import { controls } from './controls.js'
 import { createI18n, type I18n } from './i18n.js'
 import { createStorage, type StorageBackend } from './services.js'
@@ -41,6 +43,8 @@ type LangPage = Document & { [pageKey]?: I18n }
 export interface LanguageOptions {
   id: string
   labels?: Labels
+  /** Local path such as /locales/{lang}.json. English uses the original text. */
+  catalog?: string
   storage?: StorageBackend
   /** Restrict translation to dedicated containers. The picker can live outside them. */
   scope?: string
@@ -66,13 +70,17 @@ export function mountLanguages({
   id,
   storage,
   labels = {},
+  catalog,
   scope,
   hydrate = false,
 }: LanguageOptions) {
   validateLabels(labels)
+  if (catalog !== undefined) checkPath(catalog)
   const doc: LangPage = document
   if (doc[pageKey]) throw Error('A language controller is already mounted on this page')
   if (scope) doc.querySelector(scope)
+  // An option without an explicit value uses the displayed label as submitted form data.
+  const protectedNodes = catalog ? ignore.replace(' option,', ' option:not([value]),') : ignore
   const root = doc.documentElement
   const state = createStorage(id, storage)
   const { i18n, restore, detect } = createI18n(
@@ -91,7 +99,38 @@ export function mountLanguages({
     ready = true
     refresh()
   }
+  const loaded = new Map<string, Catalog>()
+  const requests = new Set<string>()
+  let resolveText: (key: string) => string | undefined = (k) => dictionary.get(k)
+  function text(input: string) {
+    if (!dictionary.size || !input || input.length > 1600) return input
+    return resolveText(normalize(input)) ?? input
+  }
+  function loadCatalog(lang: string, path: string) {
+    if (requests.has(lang)) return
+    requests.add(lang)
+    void (async () => {
+      try {
+        const response = await window.fetch(path.replace('{lang}', lang), {
+          credentials: 'omit',
+          redirect: 'error',
+        })
+        if (!response.ok) throw Error('Catalog unavailable')
+        const data = (await response.json()) as Catalog
+        if (dead) return
+        compileCatalog(data, dictionary)
+        loaded.set(lang, data)
+        if (i18n.locale === lang) refresh()
+      } catch {
+        if (!dead)
+          doc.dispatchEvent(new window.CustomEvent('game:catalog-error', { detail: { lang } }))
+      } finally {
+        requests.delete(lang)
+      }
+    })()
+  }
   function collect() {
+    resolveText = (k) => dictionary.get(k)
     dictionary.clear()
     const lang = i18n.locale as LanguageCode
     if (lang === 'en' || dead) return
@@ -101,6 +140,11 @@ export function mountLanguages({
     for (const [text, table] of Object.entries({ ...controls, ...labels } as Labels)) {
       dictionary.set(text.trim().toLowerCase(), table[lang] ?? text)
     }
+    if (catalog) {
+      const pack = loaded.get(lang)
+      if (pack) resolveText = compileCatalog(pack, dictionary)
+      else loadCatalog(lang, catalog)
+    }
   }
   function rewrite(node: Node, field: string, read: string, write: (v: string) => void) {
     const history = sources.get(node)
@@ -109,7 +153,7 @@ export function mountLanguages({
     if (!input || (!prior && !dictionary.size)) return
     const raw = input.trim()
     if (!raw || raw.length > 1600 || (!prior && !/[^\d\s.,:+/%-]/u.test(raw))) return
-    const replacement = dictionary.get(raw.replace(/\s+/g, ' ').toLowerCase())
+    const replacement = dictionary.size ? resolveText(normalize(raw)) : undefined
     if (!prior && !replacement) return
     const output = replacement ? input.replace(raw, () => replacement) : input
     if (output === input) history?.delete(field)
@@ -196,7 +240,7 @@ export function mountLanguages({
         picker(el)
         return
       }
-      if (el.matches(ignore)) return
+      if (el.matches(protectedNodes)) return
       if (!scope || el.closest(scope)) {
         for (const attr of ['aria-label', 'title', 'alt', 'placeholder']) {
           const v = el.getAttribute(attr)
@@ -226,7 +270,7 @@ export function mountLanguages({
         ![...change.addedNodes].some((n) => n.nodeType === 1)
       )
         continue
-      if (!el || el.closest(ignore)) continue
+      if (!el || el.closest(protectedNodes)) continue
       if (
         change.type === 'characterData' &&
         !sources.has(change.target) &&
@@ -273,6 +317,10 @@ export function mountLanguages({
             }
           : {}),
       })
+    if (!dead && catalog && (i18n.locale === 'en' || loaded.has(i18n.locale)))
+      doc.dispatchEvent(
+        new window.CustomEvent('game:catalog-ready', { detail: { lang: i18n.locale, text } }),
+      )
   }
   function choose(code: string) {
     if (dead || !Object.hasOwn(languageNames, code)) return false
@@ -307,6 +355,7 @@ export function mountLanguages({
   window.addEventListener('languagechange', automaticLocale)
   return {
     i18n,
+    text,
     choose,
     followBrowser,
     destroy() {
