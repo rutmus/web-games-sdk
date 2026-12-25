@@ -81,3 +81,9 @@ export function FeedbackButton({
     children === undefined ? t('feedback') : children,
   )
 }
+
+/** Subscribe to the same headless tracker used by the optional DOM gallery. */
+export function useAchievements(store: import('./achievements.js').Achievements) {
+  const revision = useSyncExternalStore(store.subscribe, store.getRevision, store.getRevision)
+  return useMemo(() => store.getAll(), [store, revision])
+}

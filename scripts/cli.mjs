@@ -84,6 +84,10 @@ if (args[0] === 'audit') {
       'mountLanguages(' + JSON.stringify({ ...settings, id: config.id }) + ')',
     )
   }
+  if (config.achievements !== undefined && typeof config.achievements !== 'boolean')
+    throw Error('Expected achievements flag')
+  if (config.achievements) files['game-achievements.css'] = await read('dist/achievements.css')
+  if (config.achievements) files['game-achievements.js'] = await read('dist/achievements.global.js')
   if (config.player !== undefined) {
     if (config.player === 'global') files['game-player.js'] = await read('dist/player.global.js')
     else if (config.player === 'module')
@@ -117,6 +121,8 @@ if (args[0] === 'audit') {
   // leave disabled modules in the output. The caller owns removal and deployment.
   for (const file of [
     'game-language.js',
+    'game-achievements.js',
+    'game-achievements.css',
     'game-discovery.js',
     'game-privacy.js',
     'game-lifecycle.js',

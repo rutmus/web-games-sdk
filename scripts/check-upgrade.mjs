@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { JSDOM } from 'jsdom'
+import { createAchievements } from '../dist/achievements.js'
 import { createGame } from '../dist/index.js'
 import { createSaveAdapter, createSaveSlot } from '../dist/saves.js'
 import { createToggle } from '../dist/settings.js'
@@ -109,6 +110,23 @@ try {
   assert.equal(storage.getItem('old:mute'), '0')
   assert.equal(storage.getItem('no-tracking'), 'true')
   assert.equal(storage.getItem('broken'), '{')
+  const options = {
+    gameId: 'upgrade',
+    storage,
+    definitions: [{ id: 'chain', rule: 'max', metric: 'combo', tiers: [2, 4, 8] }],
+  }
+  const priorEngine = JSON.parse(readFileSync(join(base, 'package.json'))).exports['./achievements']
+    ? (await load('achievements')).createAchievements
+    : createAchievements
+  const earned = priorEngine(options)
+  earned.startRun().report('combo', 5)
+  earned.pin('chain')
+  const after = createAchievements(options)
+  assert.equal(after.getProgress('chain').tier, 2)
+  assert.equal(after.getProgress('chain').pinned, true)
+  assert.equal(after.startRun().report('combo', 5).length, 0)
+  assert.equal(after.getProgress('chain').nextTarget, 8)
+  assert.equal(candidate.storage.load('progress', null).score, 361)
   candidate.destroy()
   window.close()
   console.log(

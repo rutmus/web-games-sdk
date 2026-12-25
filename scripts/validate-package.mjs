@@ -42,6 +42,9 @@ try {
     'dist/install.global.js',
     'dist/viewport.global.js',
     'dist/player.global.js',
+    'dist/achievements.global.js',
+    'dist/achievements.css',
+    'docs/achievements.md',
     'dist/player.bundle.mjs',
     'docs/player.md',
     'scripts/cli.mjs',
@@ -55,7 +58,7 @@ try {
   for (const path of paths)
     assert.match(
       path,
-      /^(?:dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/(?:cli|audit)\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
+      /^(?:dist\/achievements\.css|dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/(?:cli|audit)\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
       path,
     )
   writeFileSync(join(tmp, 'package.json'), JSON.stringify({ private: true, type: 'module' }))
@@ -79,6 +82,8 @@ try {
       '--input-type=module',
       '-e',
       `
+    import {createAchievements} from '@rutmus/web-games-sdk/achievements'
+    if(typeof createAchievements!=='function')process.exit(1)
     import {createGame} from '@rutmus/web-games-sdk'
     import {he} from '@rutmus/web-games-sdk/locales'
     import {memoryRooms} from '@rutmus/web-games-sdk/server'

@@ -16,6 +16,7 @@ export type BuildConfig = PwaOptions &
     privacy?: Omit<PrivacyOptions, 'id'> & { id?: string }
     measurement?: Omit<DiscoveryConfig, 'id' | 'url'> & { id?: string }
     lifecycle?: boolean
+    achievements?: boolean
     player?: 'module' | 'global'
   }
 

@@ -1,6 +1,6 @@
 {
   "name": "@rutmus/web-games-sdk",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Add install prompts, feedback, local saves, analytics and multiplayer rooms to browser games with TypeScript, React or plain HTML.",
   "license": "MIT",
   "type": "module",
@@ -97,6 +97,10 @@
     "./languages": {
       "types": "./dist/languages.d.ts",
       "import": "./dist/languages.js"
+    },
+    "./achievements": {
+      "types": "./dist/achievements.d.ts",
+      "import": "./dist/achievements.js"
     }
   },
   "scripts": {
@@ -146,7 +150,8 @@
     "cloudflare-workers",
     "cloudflare-d1",
     "i18n",
-    "localization"
+    "localization",
+    "achievements"
   ],
   "repository": {
     "type": "git",

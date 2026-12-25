@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 — 2026-12-25
+
+- Add optional [achievements](docs/achievements.md) with seven progress rules, escalating tiers, unlock events, a tracked goal and a per-game save slot. Import existing records silently and batch reports for one action.
+- Ship a customizable medal gallery, a live tracker, queued notices and a run summary. Shared labels cover twelve languages including Hebrew and Arabic.
+- Add a React hook and opt-in CLI assets with integrity checks. Existing games can keep their original save keys and skip the new assets.
+
 ## 0.7.1 — 2026-12-25
 
 - Load an optional local text catalog for the selected language. The original page stays usable if loading fails.

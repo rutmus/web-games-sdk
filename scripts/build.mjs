@@ -2,12 +2,13 @@ import { build } from 'esbuild'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 import { execFileSync } from 'node:child_process'
-import { readFileSync, rmSync } from 'node:fs'
+import { readFileSync, rmSync, copyFileSync } from 'node:fs'
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 rmSync('dist', { recursive: true, force: true })
 execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.json'], {
   stdio: 'inherit',
 })
+copyFileSync('src/achievements.css', 'dist/achievements.css')
 const shared = {
   bundle: true,
   platform: 'browser',
@@ -17,20 +18,22 @@ const shared = {
   banner: { js: '/*! Web Games SDK v' + version + ' | MIT */' },
 }
 await Promise.all(
-  ['viewport', 'install', 'index', 'locales', 'languages', 'player'].map((name) =>
+  ['viewport', 'install', 'index', 'locales', 'languages', 'achievements', 'player'].map((name) =>
     build({
       ...shared,
       entryPoints: ['src/' + name + '.ts'],
       format: 'iife',
       minify: name === 'languages',
       globalName:
-        name === 'player'
-          ? 'GamePlayer'
-          : name === 'index'
-            ? 'WebGamesSDK'
-            : name === 'locales'
-              ? 'WebGamesLocales'
-              : 'GameModule',
+        name === 'achievements'
+          ? 'GameAchievements'
+          : name === 'player'
+            ? 'GamePlayer'
+            : name === 'index'
+              ? 'WebGamesSDK'
+              : name === 'locales'
+                ? 'WebGamesLocales'
+                : 'GameModule',
       outfile: 'dist/' + name + '.global.js',
     }),
   ),
