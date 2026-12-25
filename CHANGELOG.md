@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 — 2026-12-25
+
+- Load an optional local text catalog for the selected language. The original page stays usable if loading fails.
+- Translate numeric messages and combinations of known phrases. Preserve player text, controls and saves when switching languages.
+- Expose the active text lookup for game renderers and announce when a catalog is ready.
+
 ## 0.7.0 — 2026-12-25
 
 - Add Italian, Russian, Korean and Simplified Chinese to the shared dictionaries. All twelve languages include the installer and feedback forms.

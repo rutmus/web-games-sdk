@@ -166,3 +166,32 @@ language and direction. Use `dir="ltr"` on coordinate-sensitive boards and
 with `data-language-ignore`. Only opted-in text and matching labels, titles,
 alternative text and placeholders change. Input values, HTML, canvas art,
 long descriptions and unlisted game text require game-specific localization.
+
+## Game catalogs
+
+Set `catalog: "/locales/{lang}.json"` in the options to `mountLanguages` or
+the CLI's `languages` object. Serve one UTF-8 JSON file per supported
+non-English language from that directory. Use a versioned directory when
+publishing new text. English is always the source markup.
+
+```json
+{
+  "labels": { "Copper pick": "Pioche en cuivre", "Coins": "Pièces" },
+  "templates": { "{0} coins": "{0} pièces" },
+  "compose": true
+}
+```
+
+The adapter fetches the active language once per page. It keeps the built-in
+controls usable if the file is unavailable. Put critical labels inline so they
+are available immediately. Catalog keys take precedence once loaded. Use a
+numbered placeholder once per value and keep those placeholders in the target,
+in any order. Templates accept numbers with decimal or thousands separators.
+Optional composition matches complete English phrases longest first. It leaves
+a message unchanged if any word is unknown. Prefer explicit messages for prose
+and inflection. Always mark user content with `data-language-ignore`.
+
+For canvas and custom renderers, call the returned `text(source)` function.
+Listen for `game:catalog-ready` on the document to repaint using
+`event.detail.text` and `event.detail.lang`. The document emits
+`game:catalog-error` if loading fails. No player data is sent to translators.
