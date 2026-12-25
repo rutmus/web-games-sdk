@@ -37,6 +37,7 @@ try {
   for (const key of [
     'dist/index.global.js',
     'dist/locales.global.js',
+    'dist/languages.global.js',
     'docs/localization.md',
     'dist/install.global.js',
     'dist/viewport.global.js',

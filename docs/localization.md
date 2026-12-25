@@ -12,6 +12,10 @@ English (`en`) is included in the core. Import the packs you use from `@rutmus/w
 | `ar` | العربية  | `es` | Español   |
 | `de` | Deutsch  | `fr` | Français  |
 | `ja` | 日本語   | `pt` | Português |
+| `it` | Italiano |
+| `ru` | Русский  |
+| `ko` | 한국어   |
+| `zh` | 简体中文 |
 
 Each pack covers 48 game terms and 25 dialog messages. Browse the [English keys](https://github.com/rutmus/web-games-sdk/blob/main/src/i18n.ts) and [additional packs](https://github.com/rutmus/web-games-sdk/blob/main/src/locales.ts). Use `t('play')`, `t('settings')`, `t('yourTurn')` or any key you supply. Dictionaries are local data. The SDK never sends text to a translation service.
 
@@ -108,3 +112,57 @@ export function Menu() {
 - Language tags use BCP 47 spelling such as `es-MX`. Lookup tries the selected tag, its parents, the fallback and its parents, then English. A missing key returns the key itself. Invalid dictionary tags throw during construction.
 - Pass named values such as `t('greeting', { name: 'Sam' })` for `Hello, {name}!`. Use text nodes or ordinary React children. No HTML is required. Unfilled placeholders stay visible.
 - Plural entries require `other` and can include `zero`, `one`, `two`, `few` and `many`. Pass a numeric `count`. The language of the matched message determines its plural rule, and the selected locale formats the numbers.
+
+## Add a language picker to an existing page
+
+The optional languages module provides one native picker for each empty
+`data-game-language` placeholder. It translates exact English labels on the page,
+including controls inserted after startup, without replacing the control nodes.
+Use one controller per document. For new dynamic strings, numbers and plurals,
+use the returned `i18n.t()` or the React hooks instead of matching rendered text.
+
+```html
+<div id="menu">
+  <span data-game-language></span>
+  <button>Play</button>
+  <button>Choose a ship</button>
+  <span data-language-ignore>Player name</span>
+</div>
+```
+
+```js
+import { mountLanguages } from '@rutmus/web-games-sdk/languages'
+
+const page = mountLanguages({
+  id: 'harbor',
+  scope: '#menu',
+  labels: { 'Choose a ship': { fr: 'Choisir un navire', es: 'Elegir barco' } },
+})
+// Programmatic equivalents of explicit selection and automatic detection.
+page.choose('es')
+page.followBrowser()
+// When this page unmounts, call page.destroy().
+```
+
+To use the CLI, set `"languages": true` in the game configuration, or replace
+`true` with an object containing `labels` and an optional CSS `scope`.
+Load `<script defer src="/game-language.js"></script>` before the generated installer
+and feedback scripts. Default standalone dialogs then share this page's language.
+An explicit i18n instance on a game takes precedence. Without the option the
+CLI ships no additional script. All language packs are bundled locally.
+
+For server-rendered frameworks set `"hydrate": true` in the languages object.
+When hydration finishes, set `document.documentElement.dataset.gameHydrated = ''`
+and dispatch `document.dispatchEvent(new Event('game:hydrated'))`. This works
+whether the language script or the hydration effect runs first.
+
+The adapter checks browser preferences in order, matches regional tags to a
+supported language, and falls back to English. It stores explicit choices in
+the same versioned `sdk.locale` slot as the core. Automatic mode clears only
+that preference and follows browser language changes. If storage is unavailable,
+switching still works in the current document. The adapter sets the document
+language and direction. Use `dir="ltr"` on coordinate-sensitive boards and
+`dir="auto"` for player names. Mark user text, room codes, and other identifiers
+with `data-language-ignore`. Only opted-in text and matching labels, titles,
+alternative text and placeholders change. Input values, HTML, canvas art,
+long descriptions and unlisted game text require game-specific localization.

@@ -12,7 +12,20 @@ const make = (i18n, id = 'sample', storage) =>
 test('all language packs have the same shared keys and placeholders', () => {
   const keys = Object.keys(packs.en).sort()
   const tokens = (s) => (s.match(/\{\w+\}/g) ?? []).sort()
-  assert.deepEqual(Object.keys(packs).sort(), ['ar', 'de', 'en', 'es', 'fr', 'he', 'ja', 'pt'])
+  assert.deepEqual(Object.keys(packs).sort(), [
+    'ar',
+    'de',
+    'en',
+    'es',
+    'fr',
+    'he',
+    'it',
+    'ja',
+    'ko',
+    'pt',
+    'ru',
+    'zh',
+  ])
   for (const [tag, pack] of Object.entries(packs)) {
     assert.ok(Object.isFrozen(pack))
     assert.deepEqual(Object.keys(pack).sort(), keys)

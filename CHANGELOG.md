@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 — 2026-12-25
+
+- Add Italian, Russian, Korean and Simplified Chinese to the shared dictionaries. All twelve languages include the installer and feedback forms.
+- Add an optional page language picker for HTML and framework games. It supports browser preferences, saved overrides, returning to automatic mode, right-to-left text and language changes without restarting a game.
+- Generate a language bundle only on request. The CLI checks its integrity and the audit reports language integration.
+- Run a compatibility check against the previous stable npm SDK during CI and before publication. Open existing progress, settings and language preferences, verify read-only behavior and test stale-tab protection through migration.
+
 ## 0.6.0 — 2026-12-25
 
 - Read and write existing text and JSON saves without changing their keys. Add validated save slots with explicit migrations, stale-write checks and protection for newer versions.

@@ -175,12 +175,18 @@ export function createI18n(options: I18nOptions = {}, storage?: ReturnType<typeo
     if (chosen) return
     const saved = options.persist && storage ? match(storage.load('sdk.locale', null)) : undefined
     if (saved) return change(saved)
-    if (options.locale === 'auto' && typeof navigator !== 'undefined') {
-      for (const preference of navigator.languages ?? [navigator.language]) {
+    if (options.locale === 'auto') detect()
+  }
+  function detect() {
+    if (typeof navigator !== 'undefined') {
+      for (const preference of navigator.languages?.length
+        ? navigator.languages
+        : [navigator.language]) {
         const next = match(preference)
         if (next) return change(next)
       }
     }
+    change(fallback)
   }
   function setLocale(tag: string) {
     const next = match(tag)
@@ -221,6 +227,14 @@ export function createI18n(options: I18nOptions = {}, storage?: ReturnType<typeo
       }
     },
   }
-  return { i18n, restore }
+  return { i18n, restore, detect }
 }
 export type I18n = ReturnType<typeof createI18n>['i18n']
+
+// Read only an explicitly mounted controller. Instances created by createGame remain isolated.
+export function pageLanguage(): I18n {
+  const key = Symbol.for('web-games-sdk.page-language')
+  return (
+    (globalThis.document as (Document & { [key]?: I18n }) | undefined)?.[key] ?? createI18n().i18n
+  )
+}
