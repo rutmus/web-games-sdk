@@ -1,6 +1,7 @@
 import { createGameEvents } from './analytics.js'
 import { mountPrivacy, type PrivacyOptions, type Privacy } from './privacy.js'
 import { mountLifecycle, type LifecycleOptions } from './lifecycle.js'
+export * from './player.js'
 export * from './analytics.js'
 export * from './privacy.js'
 export * from './lifecycle.js'

@@ -1,3 +1,4 @@
+import { createAudioBus } from './audio.js'
 export type Properties = Record<string, string | boolean | number | null>
 export interface Metric {
   event: string
@@ -93,44 +94,7 @@ export function createStorage(namespace: string, backend?: StorageBackend) {
 }
 
 export function createAudio() {
-  let ctx: AudioContext | undefined,
-    master: GainNode | undefined,
-    volume = 1
-  function setVolume(value: number) {
-    volume = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0
-    if (master) master.gain.value = volume
-  }
-  return {
-    setVolume,
-    async unlock() {
-      try {
-        if (!ctx) {
-          ctx = new AudioContext()
-          master = ctx.createGain()
-          master.connect(ctx.destination)
-          setVolume(volume)
-        }
-        if (ctx.state === 'suspended') await ctx.resume()
-        return ctx?.state === 'running'
-      } catch {
-        return false
-      }
-    },
-    play(buffer: AudioBuffer) {
-      if (!ctx || !master || !volume || ctx.state !== 'running') return
-      const sound = ctx.createBufferSource()
-      sound.buffer = buffer
-      sound.connect(master)
-      sound.start()
-      return sound
-    },
-    async destroy() {
-      const old = ctx
-      ctx = undefined
-      master = undefined
-      if (old && old.state !== 'closed') await old.close()
-    },
-  }
+  return createAudioBus()
 }
 
 /** Opaque device-local nickname. Never use this as proof of identity. */

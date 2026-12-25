@@ -181,6 +181,7 @@ For standalone install, viewport and feedback scripts, see the [static build gui
 
 ## Guides and examples
 
+- [Settings menus, audio and existing save formats](docs/player.md)
 - [Runtime configuration, saves and privacy](docs/integration.md)
 - [Languages, vocabulary and per-game translations](docs/localization.md)
 - [Privacy controls, analytics, lifecycle, builds and multi-game audits](docs/platform.md)

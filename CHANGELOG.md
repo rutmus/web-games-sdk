@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — 2026-12-25
+
+- Read and write existing text and JSON saves without changing their keys. Add validated save slots with explicit migrations, stale-write checks and protection for newer versions.
+- Add persistent toggles with custom encodings, accessible settings controls and an optional native dialog.
+- Share lazy Web Audio setup, gain, mute, resume and teardown. Games can keep their own effects and mixing.
+- Expose independent saves, settings, audio and player imports. Add optional static player bundles and audit detection.
+
 ## 0.5.0 — 2026-12-25
 
 - Add optional privacy controls with separate choices for anonymous starts and detailed analytics. Support previous preferences, production origins and cross-tab changes.

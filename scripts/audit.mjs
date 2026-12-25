@@ -34,13 +34,15 @@ async function sources(dir, root = true, depth = 0) {
     if (
       item.isDirectory() &&
       (!root ||
-        ['app', 'src', 'game', 'pages', 'public', 'dist', 'components', 'client'].includes(name))
+        ['app', 'lib', 'src', 'game', 'pages', 'public', 'dist', 'components', 'client'].includes(
+          name,
+        ))
     ) {
       result.push(...(await sources(join(dir, name), false, depth + 1)))
     } else if (
       item.isFile() &&
       /\.(?:[cm]?[jt]sx?|html)$/.test(name) &&
-      !/(?:^test[-.]|\.(?:spec|test|min)\.|^(?:install-game|game-(?:privacy|lifecycle|discovery|viewport|feedback|i18n|options|posthog))\.)/.test(
+      !/(?:^test[-.]|\.(?:spec|test|min)\.|^(?:install-game|game-(?:player|privacy|lifecycle|discovery|viewport|feedback|i18n|options|posthog))\.)/.test(
         name,
       )
     ) {
@@ -149,7 +151,19 @@ async function inspect(dir, version) {
         source,
       ),
     ),
-    saves: feature(/\bcreateStorage\s*\(|\.storage\.(?:save|load)\s*\(/.test(source)),
+    settings: feature(
+      /\b(?:mountSettings|openSettingsPanel|settingSwitch|syncSettingSwitch|createToggle)\s*\(/.test(
+        source,
+      ),
+    ),
+    audio: feature(
+      /\b(?:acquireAudioContext|createAudioBus|createAudio)\s*\(|\.audio\.unlock\s*\(/.test(source),
+    ),
+    saves: feature(
+      /\b(?:readSaveJSON|writeSaveJSON|createStorage|createSaveAdapter|createSaveSlot)\s*\(|\.storage\.(?:save|load)\s*\(/.test(
+        source,
+      ),
+    ),
     rooms: feature(/\b(?:roomClient|roomHandler|d1Rooms|memoryRooms)\s*\(/.test(source)),
     search: feature(
       uses('game-page.json') ||
@@ -183,6 +197,10 @@ async function inspect(dir, version) {
     findings.push('install button without a detected handler')
   if (uses('#install') && !config.installHash && !/installHash\s*:\s*true|hashchange/.test(source))
     findings.push('check #install handling')
+  if (config.player) {
+    const file = config.player === 'module' ? 'game-player.mjs' : 'game-player.js'
+    if (!files[file] || !uses(file)) findings.push('check player bundle wiring')
+  }
   const scripts = ['game-privacy.js', 'game-lifecycle.js', 'game-discovery.js']
   for (const name of scripts)
     if (
