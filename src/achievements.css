@@ -329,3 +329,373 @@ dialog.wg-achievements {
     transition: none !important;
   }
 }
+
+/* Opt-in badge collection. Other games keep the compact target list. */
+.wg-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 120/116;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  flex: none;
+  position: relative;
+  filter: drop-shadow(0 2px 1px #20102430);
+  isolation: isolate;
+  vertical-align: middle;
+}
+.wg-badge .wg-motif {
+  position: absolute;
+  inset: 24% 22% 22%;
+  width: 56%;
+  height: 54%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  pointer-events: none;
+  text-align: center;
+  align-content: center;
+  filter: drop-shadow(0 1.5px 0 #36162770);
+}
+.wg-badge[data-level='0'] {
+  opacity: 0.82;
+  filter: drop-shadow(0 1px 0 #fff);
+}
+.wg-badge[data-level='0'] .wg-motif {
+  top: 21%;
+  width: 50%;
+  height: 44%;
+  left: 25%;
+  filter: grayscale(1) contrast(0.85) drop-shadow(0 2px 0 #fff);
+  opacity: 0.82;
+}
+.wg-achievements[data-badges] .wg-list {
+  align-items: start;
+  grid-auto-rows: max-content;
+}
+.wg-achievements[data-badges] .wg-item {
+  display: block;
+  min-width: 0;
+  padding: 12px 14px 6px;
+  align-self: stretch;
+}
+.wg-achievements[data-badges] .wg-item:has(.wg-details) {
+  grid-column: 1/-1;
+}
+.wg-achievements[data-badges] .wg-intro {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+}
+.wg-achievements[data-badges] .wg-emblem {
+  width: clamp(72px, 20vw, 88px);
+  flex: none;
+  align-self: center;
+  text-align: center;
+  line-height: 1;
+}
+.wg-achievements[data-badges] .wg-level {
+  display: block;
+  font-size: 0.81rem;
+  line-height: 1.1;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  font-weight: 850;
+}
+.wg-achievements[data-badges] [data-tier='0'] .wg-level {
+  color: #64676b;
+}
+.wg-achievements[data-badges] .wg-copy {
+  justify-content: center;
+}
+.wg-achievements[data-badges] .wg-row {
+  padding: 0;
+  min-height: 32px;
+  gap: 4px;
+}
+.wg-achievements[data-badges] .wg-name {
+  font-size: 1.16rem;
+  line-height: 1.12;
+}
+.wg-achievements[data-badges] .wg-description {
+  font-size: 0.92rem;
+  line-height: 1.3;
+  margin: 3px 0 10px;
+  padding: 0;
+  border: none;
+}
+.wg-achievements[data-badges] .wg-pin,
+.wg-achievements[data-badges] .wg-pin[aria-pressed] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  min-width: 36px;
+  border-radius: 9px;
+  color: var(--wg-ink);
+  opacity: 0.53;
+  padding: 0;
+  margin-inline-end: -7px;
+  margin-block: -2px;
+}
+.wg-achievements[data-badges] .wg-pin[aria-pressed='true'] {
+  color: var(--wg-accent);
+  opacity: 1;
+  background: transparent;
+}
+.wg-achievements .wg-bookmark {
+  display: block;
+  position: relative;
+  width: 16px;
+  height: 21px;
+  border-radius: 3px 3px 0 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+}
+.wg-achievements [aria-pressed='false'] .wg-bookmark:after {
+  content: '';
+  position: absolute;
+  inset: 2px 2px 4px;
+  background: var(--wg-paper);
+  clip-path: inherit;
+}
+.wg-achievements .wg-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.9rem;
+  font-weight: 850;
+}
+.wg-achievements .wg-done {
+  margin-inline-end: auto;
+  color: var(--wg-accent);
+}
+.wg-achievements .wg-meter {
+  height: 10px;
+  box-shadow: inset 0 1.5px 2px #22090030;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--wg-ink) 14%, var(--wg-paper));
+  flex: 1;
+  min-width: 32px;
+}
+.wg-achievements .wg-fill {
+  background: var(--wg-fill, var(--wg-accent));
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 2px #ffffff50,
+    inset 0 -2px #0002;
+}
+.wg-achievements .wg-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px dashed var(--wg-edge);
+  margin-top: 10px;
+  padding-top: 3px;
+}
+.wg-achievements .wg-explore {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  min-height: 44px;
+  line-height: 1.14;
+  gap: 7px;
+  background: none;
+  box-shadow: none;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  text-align: start;
+  justify-content: start;
+  color: var(--wg-ink);
+}
+.wg-achievements .wg-explore .wg-badge {
+  width: 41px;
+}
+.wg-achievements .wg-expand {
+  display: block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+  margin-inline: 3px 6px;
+  margin-bottom: 3px;
+}
+.wg-achievements .wg-explore[aria-expanded='true'] .wg-expand {
+  transform: rotate(225deg);
+  margin-bottom: -4px;
+}
+.wg-achievements .wg-prize {
+  overflow-wrap: anywhere;
+}
+.wg-achievements .wg-wear {
+  font-size: 0.86rem;
+  min-height: 36px;
+  max-width: 42%;
+  padding: 5px 13px;
+  margin-block: 4px 6px;
+  background: var(--wg-accent);
+  color: white;
+  line-height: 1.1;
+  box-shadow: 0 2px 0 #16193444;
+  overflow-wrap: anywhere;
+}
+.wg-achievements .wg-wear[aria-pressed='true'] {
+  color: var(--wg-accent);
+  background: var(--wg-paper);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.wg-achievements .wg-levels {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+  margin: 4px 0 8px;
+  text-align: center;
+}
+.wg-achievements .wg-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+  position: relative;
+  padding: 6px 1px;
+  line-height: 1.1;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--wg-ink) 5%, var(--wg-paper));
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+.wg-achievements .wg-step .wg-badge {
+  width: min(100%, 88px);
+}
+.wg-achievements .wg-step[data-state='earned'] {
+  background: var(--wg-tint);
+  color: var(--wg-accent);
+}
+.wg-achievements .wg-step[data-state='next'] {
+  box-shadow: inset 0 0 0 2px var(--wg-accent);
+  background: var(--wg-paper);
+}
+.wg-achievements .wg-metal {
+  flex: 1;
+  max-width: 100%;
+}
+.wg-achievements .wg-threshold {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: var(--wg-ink);
+}
+.wg-achievements .wg-hint {
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: center;
+  margin: 8px 5px;
+  line-height: 1.33;
+}
+.wg-achievements .wg-item[data-complete='true'] {
+  background: linear-gradient(135deg, #ffed98, #fffdf0 62%, #ffe8b2);
+  border-color: #e69718;
+}
+.wg-achievements .wg-item[data-complete='true'] .wg-emblem .wg-badge:after,
+.wg-achievements .wg-item[data-featured='true'] .wg-emblem .wg-badge:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  background: linear-gradient(115deg, transparent 39%, #ffffffab 50%, transparent 61%) 100% 0/300%
+    100% no-repeat;
+  animation: wg-gleam 4s ease-in-out infinite;
+}
+@keyframes wg-gleam {
+  0%,
+  70% {
+    background-position: 100% 0;
+  }
+  98%,
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes wg-reveal {
+  0% {
+    transform: scale(0.52) rotate(-18deg);
+  }
+  65% {
+    transform: scale(1.17) rotate(9deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [role='status'] .wg-badge.wg-mini {
+    animation: wg-reveal 0.46s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wg-achievements .wg-badge:after {
+    animation: none !important;
+  }
+}
+@media (max-width: 750px) {
+  .wg-achievements .wg-levels {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 430px) {
+  .wg-achievements[data-badges] .wg-item {
+    padding: 10px 11px 4px;
+  }
+  .wg-achievements[data-badges] .wg-intro {
+    gap: 9px;
+  }
+  .wg-achievements[data-badges] .wg-emblem {
+    width: 21vw;
+  }
+  .wg-achievements[data-badges] .wg-name {
+    font-size: 1.08rem;
+  }
+  .wg-achievements[data-badges] .wg-description {
+    font-size: 0.88rem;
+  }
+  .wg-achievements .wg-progress,
+  .wg-achievements .wg-explore {
+    font-size: 0.84rem;
+  }
+  .wg-achievements .wg-step .wg-badge {
+    width: min(90%, 74px);
+  }
+  .wg-achievements .wg-wear {
+    padding: 5px 10px;
+  }
+}
+@media (max-width: 360px) {
+  .wg-achievements[data-badges] .wg-intro {
+    gap: 6px;
+  }
+  .wg-achievements[data-badges] .wg-emblem {
+    width: 19vw;
+  }
+  .wg-achievements[data-badges] .wg-item {
+    padding: 8px 9px 4px;
+  }
+  .wg-achievements .wg-levels {
+    gap: 4px;
+  }
+  .wg-achievements .wg-step {
+    font-size: 0.76rem;
+  }
+}

@@ -87,6 +87,30 @@ Supply game translations in `describe(id, locale)` and optionally return an `ima
 
 The dialog follows the document language. Shared controls and six rank names cover English, Hebrew, Arabic, Spanish, Portuguese, French, German, Italian, Russian, Japanese, Korean and Simplified Chinese. Override `locale` or `labels` for other catalogs and call `ui.refresh()` when they change. Use `ui.recap(button)` on the results screen, then show the button. Call `ui.clear()` to remove pending notices and `ui.destroy()` on teardown. Pause real-time play before calling `ui.open()` or put the launcher in menus.
 
+## Offer collectible badges
+
+Pass a `badges` option to `mountAchievements` for a gallery with one evolving badge per goal.
+
+```js
+const showcase = document.createElement('span')
+document.querySelector('#medals').append(showcase)
+const ui = mountAchievements({
+  achievements: medals,
+  badges: { shape: 'crystal', showcase },
+  launcher: document.querySelector('#medals'),
+  describe(id) {
+    const [name, description] = names[id]
+    return { name, description, image: 'art/' + id + '.webp' }
+  },
+})
+```
+
+Give the showcase element a width in your menu. Select `seal` or `crystal` for the frame. The built-in frame artwork uses SVG data URLs. A browser policy restricting images must allow these URLs for the frames to appear. Sharing a showcase is optional. Omit it to hide the wear control.
+
+The count shows how many goals have at least one unlocked tier. Expand a card to preview the artwork and target for each tier. The last tier adds a crown. The renderer supports six distinct earned designs, reusing the penultimate design for extra intermediate targets.
+
+`medals.feature(id)` displays the highest tier earned for that goal and follows future upgrades. The goal must already be unlocked. Pass `null` to clear the selection. `getProgress(id).featured` is independent of `pinned`. Existing records default to no featured badge. Supply `badges.labels(locale)` to override `badgeLabels(locale)`.
+
 ## Preserve saves
 
 The store uses a versioned slot at `<gameId>:achievements`. Pass `storage` to use another SDK storage backend. Existing game records stay in their own slots. Import verified max or min records with `seedBest(id, value)` before play. Repeating this import is safe and emits no unlocks. Avoid inferring counts or streaks from old scores.

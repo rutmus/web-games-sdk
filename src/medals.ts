@@ -1,3 +1,4 @@
+import { badge, badgeLabels, badgeCard, type BadgeOptions } from './badges.js'
 import type { Achievements, AchievementProgress, Unlock } from './achievements.js'
 
 export interface AchievementLabels {
@@ -46,6 +47,7 @@ export function achievementLabels(locale: string): AchievementLabels {
 }
 export interface AchievementUIOptions {
   achievements: Achievements
+  badges?: BadgeOptions
   theme?: string
   locale?: () => string
   labels?: (locale: string) => AchievementLabels
@@ -59,7 +61,11 @@ export interface AchievementUIOptions {
   duration?: number
 }
 export function mountAchievements(options: AchievementUIOptions) {
-  const { achievements: a, describe, launcher, tracker, notification } = options
+  const { achievements: a, describe, launcher, tracker, notification, badges } = options
+  const words = () => (badges?.labels ?? badgeLabels)(locale())
+  let expanded: string | undefined
+  let featuredKey = ''
+  const showcase = badges?.showcase
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cl: string, message?: string) => {
     const n = document.createElement(tag)
     n.className = 'wg-' + cl
@@ -81,6 +87,7 @@ export function mountAchievements(options: AchievementUIOptions) {
     img.draggable = false
     return img
   }
+  if (badges) dialog.dataset.badges = badges.shape ?? 'seal'
   dialog.dataset.theme = options.theme ?? ''
   for (const n of [dialog, launcher, tracker, notification])
     n?.setAttribute('data-language-ignore', '')
@@ -119,9 +126,51 @@ export function mountAchievements(options: AchievementUIOptions) {
     return pair.join(' / ')
   }
   const info = (p: AchievementProgress) => describe(p.id, locale())
+  const mini = (p: AchievementProgress, src: string | undefined, tier = p.tier) => {
+    if (badges) {
+      const icon = badge(p, tier, src, badges)
+      icon.classList.add('wg-mini')
+      return icon
+    }
+    return src ? image(src, 'mini') : undefined
+  }
   function card(p: AchievementProgress) {
     const l = labels(),
       { name, description, image: src } = info(p)
+    const pin = el('button', 'pin', p.pinned ? l.tracking : l.track)
+    pin.type = 'button'
+    pin.setAttribute('aria-pressed', String(p.pinned))
+    pin.setAttribute('aria-label', (p.pinned ? l.tracking : l.track) + ' · ' + name)
+    pin.onclick = () => a.pin(p.pinned ? null : p.id)
+    if (badges)
+      return badgeCard(p, {
+        store: a,
+        badges,
+        labels: words(),
+        name,
+        description,
+        src,
+        rank,
+        format: (n) => fmt(p.id, n),
+        ratio: numbers(p, false),
+        best: l.best,
+        completed: l.complete,
+        pin,
+        expanded: expanded === p.id,
+        expand: (show) => {
+          expanded = show ? p.id : undefined
+          render()
+          const fresh = Array.from(grid.children).find(
+            (x) => (x as HTMLElement).dataset.id === p.id,
+          ) as HTMLElement | undefined
+          if (!fresh) return
+          fresh.querySelector<HTMLButtonElement>('.wg-explore')?.focus({ preventScroll: true })
+          const box = grid.getBoundingClientRect(),
+            bounds = fresh.getBoundingClientRect()
+          if (bounds.top < box.top || bounds.bottom > box.bottom)
+            grid.scrollTop += bounds.top - box.top - 10
+        },
+      })
     const item = el('article', 'item')
     item.dataset.id = p.id
     item.dataset.tier = String(p.tier)
@@ -130,12 +179,7 @@ export function mountAchievements(options: AchievementUIOptions) {
     if (src) icon.append(image(src, 'art'))
     else icon.textContent = '★'
     const text = el('div', 'copy'),
-      row = el('div', 'row'),
-      pin = el('button', 'pin', p.pinned ? l.tracking : l.track)
-    pin.type = 'button'
-    pin.setAttribute('aria-pressed', String(p.pinned))
-    pin.setAttribute('aria-label', (p.pinned ? l.tracking : l.track) + ' · ' + name)
-    pin.onclick = () => a.pin(p.pinned ? null : p.id)
+      row = el('div', 'row')
     row.append(el('h3', 'name', name))
     if (!p.completed) row.append(pin)
     const medals = el('div', 'tiers')
@@ -172,10 +216,26 @@ export function mountAchievements(options: AchievementUIOptions) {
     const list = a.getAll(),
       l = labels(),
       loc = locale()
-    const total =
-      list.reduce((n, p) => n + p.tier, 0) + ' / ' + list.reduce((n, p) => n + p.tiers.length, 0)
+    if (showcase && badges) {
+      const worn = list.find((x) => x.featured)
+      const k = worn ? [worn.id, worn.tier, loc].join('|') : ''
+      if (k !== featuredKey || showcase.hidden !== !worn) {
+        showcase.replaceChildren()
+        showcase.hidden = !worn
+        if (worn) {
+          const d = info(worn)
+          showcase.append(badge(worn, worn.tier, d.image, badges))
+          showcase.title = d.name + ' · ' + rank(worn.tier)
+        } else showcase.removeAttribute('title')
+        featuredKey = k
+      }
+    }
+    const total = badges
+      ? list.filter((p) => p.tier > 0).length + ' / ' + list.length
+      : list.reduce((n, p) => n + p.tier, 0) + ' / ' + list.reduce((n, p) => n + p.tiers.length, 0)
     if (launcher) {
-      const label = l.title + ' · ' + total
+      const label =
+        l.title + ' · ' + total + (showcase && !showcase.hidden ? ' · ' + showcase.title : '')
       if (launcher.title !== label) {
         launcher.title = label
         launcher.setAttribute('aria-label', label)
@@ -192,7 +252,8 @@ export function mountAchievements(options: AchievementUIOptions) {
         ratio.dir = 'ltr'
         tracker.dir = dir()
         tracker.replaceChildren()
-        if (d.image) tracker.append(image(d.image, 'mini'))
+        const icon = mini(p, d.image)
+        if (icon) tracker.append(icon)
         tracker.append(el('span', 'name', d.name), ratio)
         tracker.setAttribute(
           'aria-label',
@@ -211,7 +272,13 @@ export function mountAchievements(options: AchievementUIOptions) {
       }
     }
     if (!dialog.open) return
-    const focused = document.activeElement?.closest<HTMLElement>('.wg-item')?.dataset.id
+    const active = document.activeElement
+    const focused = active?.closest<HTMLElement>('.wg-item')?.dataset.id
+    const selector = active?.classList.contains('wg-wear')
+      ? '.wg-wear'
+      : active?.classList.contains('wg-explore')
+        ? '.wg-explore'
+        : '.wg-pin'
     const scroll = grid.scrollTop
     dialog.dir = dir()
     dialog.lang = loc
@@ -219,7 +286,7 @@ export function mountAchievements(options: AchievementUIOptions) {
     dialog.setAttribute('aria-label', l.title)
     const earned = el('bdi', 'ratio', total)
     earned.dir = 'ltr'
-    count.replaceChildren(l.earned + ' · ', earned)
+    count.replaceChildren((badges ? words().collection : l.earned) + ' · ', earned)
     close.setAttribute('aria-label', l.close)
     warning.hidden = a.isPersistent()
     warning.textContent = l.temporary
@@ -228,7 +295,7 @@ export function mountAchievements(options: AchievementUIOptions) {
     if (focused)
       Array.from(grid.children)
         .find((x) => (x as HTMLElement).dataset.id === focused)
-        ?.querySelector('button')
+        ?.querySelector<HTMLButtonElement>(selector)
         ?.focus({ preventScroll: true })
   }
   const queue: Unlock[] = []
@@ -252,7 +319,8 @@ export function mountAchievements(options: AchievementUIOptions) {
     const d = describe(award.id, locale())
     notification.dir = dir()
     notification.replaceChildren()
-    if (d.image) notification.append(image(d.image, 'mini'))
+    const icon = mini(a.getProgress(award.id), d.image, award.tier)
+    if (icon) notification.append(icon)
     notification.append(
       el('strong', 'name', d.name),
       el('span', 'award', labels().unlocked + ' · ' + rank(award.tier)),
@@ -285,7 +353,8 @@ export function mountAchievements(options: AchievementUIOptions) {
     const goal = last ? a.getProgress(last.id) : p
     if (goal) {
       const d = info(goal)
-      if (d.image) button.append(image(d.image, 'mini'))
+      const icon = mini(goal, d.image)
+      if (icon) button.append(icon)
       button.append(el('strong', 'name', d.name))
       const result = last
         ? rank(last.tier) + ' · +' + recent.length
@@ -297,6 +366,7 @@ export function mountAchievements(options: AchievementUIOptions) {
   function open() {
     if (dialog.open) return
     clear()
+    expanded = undefined
     dialog.showModal()
     render()
     grid.scrollTop = 0
@@ -315,12 +385,20 @@ export function mountAchievements(options: AchievementUIOptions) {
     dialog,
     open,
     close: () => dialog.close(),
-    refresh: render,
+    refresh: () => {
+      featuredKey = ''
+      trackerKey = ''
+      render()
+    },
     clear,
     recap,
     destroy() {
       clear()
       if (summary) summary.onclick = null
+      if (showcase) {
+        showcase.hidden = true
+        showcase.replaceChildren()
+      }
       observer.disconnect()
       off()
       unsubscribe()

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 — 2026-12-25
+
+- Add an optional badge gallery. Players can preview upgrades, follow one goal and wear a different earned badge on the home screen.
+- Support seal and crystal frames, a crown for the final tier and localized controls in twelve languages. Existing achievement records supply the starting tier.
+
 ## 0.8.0 — 2026-12-25
 
 - Add optional [achievements](docs/achievements.md) with seven progress rules, escalating tiers, unlock events, a tracked goal and a per-game save slot. Import existing records silently and batch reports for one action.
