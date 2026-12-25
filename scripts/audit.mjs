@@ -42,7 +42,7 @@ async function sources(dir, root = true, depth = 0) {
     } else if (
       item.isFile() &&
       /\.(?:[cm]?[jt]sx?|html)$/.test(name) &&
-      !/(?:^test[-.]|\.(?:spec|test|min)\.|^(?:install-game|game-(?:player|privacy|lifecycle|discovery|viewport|feedback|i18n|options|posthog))\.)/.test(
+      !/(?:^test[-.]|\.(?:spec|test|min)\.|^(?:install-game|game-(?:player|language|privacy|lifecycle|discovery|viewport|feedback|i18n|options|posthog))\.)/.test(
         name,
       )
     ) {
@@ -114,6 +114,10 @@ async function inspect(dir, version) {
   const uses = (file) => source.includes(file)
   const modules = /\bcreateGame\s*\(|<GameProvider\b/.test(source)
   const features = {
+    languages: feature(
+      uses('game-language.js') || uses('mountLanguages(') || uses('useI18n('),
+      config.languages,
+    ),
     install: feature(
       uses('install-game.js') ||
         /\bmountInstaller\s*\(/.test(source) ||

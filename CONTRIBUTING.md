@@ -52,3 +52,12 @@ Keep the core free of runtime dependencies and avoid browser side effects during
 5. Open a pull request describing the change and how to reproduce it. Contributions use the project's MIT license.
 
 Discuss breaking changes in an issue first. Be respectful, review the work on its merits and give others enough context to reproduce results. Leave the package version unchanged for ordinary contributions. Merging a version bump into `main` [publishes both packages](docs/releases.md).
+
+### Test upgrades
+
+After building, `npm run check:upgrade` installs the previous stable SDK from
+npm in a disposable directory with install scripts disabled. It writes saves
+and preferences with that package and opens them with the candidate. Run
+`npm run check` for the full suite including this check. Both pull request
+CI and the publish workflow run it before shipping. The upgrade check needs
+registry access. The existing offline package test is independent.

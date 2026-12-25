@@ -17,11 +17,12 @@ const shared = {
   banner: { js: '/*! Web Games SDK v' + version + ' | MIT */' },
 }
 await Promise.all(
-  ['viewport', 'install', 'index', 'locales', 'player'].map((name) =>
+  ['viewport', 'install', 'index', 'locales', 'languages', 'player'].map((name) =>
     build({
       ...shared,
       entryPoints: ['src/' + name + '.ts'],
       format: 'iife',
+      minify: name === 'languages',
       globalName:
         name === 'player'
           ? 'GamePlayer'

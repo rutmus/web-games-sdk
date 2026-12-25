@@ -1,11 +1,11 @@
-import { createI18n } from './i18n.js'
+import { pageLanguage } from './i18n.js'
 import { installOptions, type InstallOptions } from './options.js'
 interface InstallEvent extends Event {
   prompt(): Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-export function mountInstaller(options: InstallOptions, i18n = createI18n().i18n) {
+export function mountInstaller(options: InstallOptions, i18n = pageLanguage()) {
   const { t } = i18n
   const { name, icon, accent, panel, worker } = installOptions(options)
   const nav = navigator as Navigator & { install?(): Promise<void>; standalone?: boolean }

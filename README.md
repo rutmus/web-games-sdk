@@ -68,7 +68,7 @@ Choose a stable, distinct `id` for each title. This example writes `orbit:best` 
 
 ## Share translations across games
 
-[Try the language switcher](https://rutmus.github.io/web-games-sdk/react/). English is built in. Import Arabic, French, German, Hebrew, Japanese, Portuguese or Spanish as needed. Each game can override shared labels, supply its own text and add more languages.
+[Try the language switcher](https://rutmus.github.io/web-games-sdk/react/). English is built in. Import Arabic, French, German, Hebrew, Italian, Japanese, Korean, Portuguese, Russian, Simplified Chinese or Spanish as needed. Each game can override shared labels, supply its own text and add more languages.
 
 ```ts
 import { createGame } from '@rutmus/web-games-sdk'
@@ -170,7 +170,8 @@ For standalone install, viewport and feedback scripts, see the [static build gui
 | Import from `@rutmus/web-games-sdk` | What it does                                                                                                  |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Package root                        | Lifecycle, storage, audio playback, viewport, install and feedback UI, links, consent, errors and room client |
-| `/locales`                          | Shared vocabulary and SDK dialog text in eight languages                                                      |
+| `/languages`                        | Optional native picker with automatic detection, saved choices and dynamic control labels                     |
+| `/locales`                          | Shared vocabulary and SDK dialog text in twelve languages                                                     |
 | `/react`                            | Provider, `useGame()`, `useI18n()`, language picker and menu buttons                                          |
 | `/pwa`                              | Manifest and network-first launch worker                                                                      |
 | `/server`                           | Fetch room handler, in-memory store, D1 adapter and SQL schema                                                |

@@ -2,6 +2,7 @@
 import { readFile, writeFile, mkdir, rename, rm, lstat } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { validateLabels } from '../dist/languages.js'
 import { buildGame } from '../dist/build.js'
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const args = process.argv.slice(2)
@@ -65,6 +66,23 @@ if (args[0] === 'audit') {
         .replaceAll('./options.js', './game-options.mjs')
         .replaceAll('./i18n.js', './game-i18n.mjs')
   }
+  if (config.languages !== undefined && config.languages !== false) {
+    const settings = config.languages === true ? {} : config.languages
+    if (
+      !settings ||
+      typeof settings !== 'object' ||
+      Array.isArray(settings) ||
+      Object.keys(settings).some((k) => !['labels', 'scope', 'hydrate'].includes(k)) ||
+      (settings.hydrate !== undefined && typeof settings.hydrate !== 'boolean') ||
+      (settings.scope !== undefined && typeof settings.scope !== 'string')
+    )
+      throw Error('Invalid language configuration')
+    validateLabels(settings.labels === undefined ? {} : settings.labels)
+    files['game-language.js'] = await wrap(
+      'languages',
+      'mountLanguages(' + JSON.stringify({ ...settings, id: config.id }) + ')',
+    )
+  }
   if (config.player !== undefined) {
     if (config.player === 'global') files['game-player.js'] = await read('dist/player.global.js')
     else if (config.player === 'module')
@@ -97,6 +115,7 @@ if (args[0] === 'audit') {
   // A previous measurement script may still contain an ingestion key. Never silently
   // leave disabled modules in the output. The caller owns removal and deployment.
   for (const file of [
+    'game-language.js',
     'game-discovery.js',
     'game-privacy.js',
     'game-lifecycle.js',

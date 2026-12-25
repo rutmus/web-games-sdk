@@ -1,4 +1,4 @@
-import { createI18n, type SharedDictionary } from './i18n.js'
+import { pageLanguage, type SharedDictionary } from './i18n.js'
 import { color, localPath } from './options.js'
 export type Report = {
   id: string
@@ -39,7 +39,7 @@ export function submitTo(path: string): Submit {
   }
 }
 
-export function mountFeedback(config: FeedbackOptions, i18n = createI18n().i18n) {
+export function mountFeedback(config: FeedbackOptions, i18n = pageLanguage()) {
   const { t } = i18n
   let unsubscribe: (() => void) | undefined
   const { name, submit } = config
