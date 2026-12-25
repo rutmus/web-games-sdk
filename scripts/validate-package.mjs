@@ -40,6 +40,9 @@ try {
     'docs/localization.md',
     'dist/install.global.js',
     'dist/viewport.global.js',
+    'dist/player.global.js',
+    'dist/player.bundle.mjs',
+    'docs/player.md',
     'scripts/cli.mjs',
     'LICENSE',
     'README.md',
@@ -51,7 +54,7 @@ try {
   for (const path of paths)
     assert.match(
       path,
-      /^(?:dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/(?:cli|audit)\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
+      /^(?:dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/(?:cli|audit)\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
       path,
     )
   writeFileSync(join(tmp, 'package.json'), JSON.stringify({ private: true, type: 'module' }))
@@ -125,7 +128,7 @@ try {
   for (const { path } of short.files) {
     assert.match(
       path,
-      /^(?:dist\/[a-z][a-z0-9-]*\.(?:js|d\.ts)|cli\.js|package\.json|LICENSE|README\.md)$/,
+      /^(?:dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9-]*\.(?:js|d\.ts)|cli\.js|package\.json|LICENSE|README\.md)$/,
     )
     verifyText(path, readFileSync(join(companion, path), 'utf8'))
   }

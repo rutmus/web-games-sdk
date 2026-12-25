@@ -65,6 +65,12 @@ if (args[0] === 'audit') {
         .replaceAll('./options.js', './game-options.mjs')
         .replaceAll('./i18n.js', './game-i18n.mjs')
   }
+  if (config.player !== undefined) {
+    if (config.player === 'global') files['game-player.js'] = await read('dist/player.global.js')
+    else if (config.player === 'module')
+      files['game-player.mjs'] = await read('dist/player.bundle.mjs')
+    else throw Error('Expected player to be module or global')
+  }
   const hash = (t) => createHash('sha256').update(t).digest('hex')
   const receipt = 'web-games-sdk.json'
   files[receipt] = pretty({

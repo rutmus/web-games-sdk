@@ -16,6 +16,7 @@ export type BuildConfig = PwaOptions &
     privacy?: Omit<PrivacyOptions, 'id'> & { id?: string }
     measurement?: Omit<DiscoveryConfig, 'id' | 'url'> & { id?: string }
     lifecycle?: boolean
+    player?: 'module' | 'global'
   }
 
 export function gameNavigation(config: Navigation, id: string) {

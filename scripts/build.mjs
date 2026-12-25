@@ -17,14 +17,27 @@ const shared = {
   banner: { js: '/*! Web Games SDK v' + version + ' | MIT */' },
 }
 await Promise.all(
-  ['viewport', 'install', 'index', 'locales'].map((name) =>
+  ['viewport', 'install', 'index', 'locales', 'player'].map((name) =>
     build({
       ...shared,
       entryPoints: ['src/' + name + '.ts'],
       format: 'iife',
       globalName:
-        name === 'index' ? 'WebGamesSDK' : name === 'locales' ? 'WebGamesLocales' : 'GameModule',
+        name === 'player'
+          ? 'GamePlayer'
+          : name === 'index'
+            ? 'WebGamesSDK'
+            : name === 'locales'
+              ? 'WebGamesLocales'
+              : 'GameModule',
       outfile: 'dist/' + name + '.global.js',
     }),
   ),
 )
+
+await build({
+  ...shared,
+  entryPoints: ['src/player.ts'],
+  format: 'esm',
+  outfile: 'dist/player.bundle.mjs',
+})
