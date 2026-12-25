@@ -134,14 +134,14 @@
     }
   },
   "devDependencies": {
-    "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
-    "jsdom": "27.4.0",
-    "prettier": "3.6.2",
-    "react": "19.2.6",
-    "react-dom": "19.2.6",
-    "typescript": "5.9.3"
+    "jsdom": "31.3.0",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2"
   },
   "keywords": [
     "web-games",
