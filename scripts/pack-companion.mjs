@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -15,6 +23,11 @@ try {
   mkdirSync(join(dir, 'dist'))
   for (const [key, entry] of Object.entries(sdk.exports)) {
     if (key === './package.json') continue
+    if (key === './flags/*.svg') {
+      exports[key] = entry
+      cpSync('dist/flags', join(dir, 'dist/flags'), { recursive: true })
+      continue
+    }
     if (
       !entry.import ||
       !entry.types ||

@@ -28,7 +28,7 @@ Open a demo in your browser. No clone, build or account required.
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | [Hello, World!](https://rutmus.github.io/web-games-sdk/hello-world/)      | Wait for the planet to say **Hello!**, tap it and try to beat your best time. | [One HTML file and walkthrough](https://github.com/rutmus/web-games-sdk/tree/main/examples/hello-world) |
 | [Starlight · JavaScript](https://rutmus.github.io/web-games-sdk/vanilla/) | Collect stars and try the install and feedback buttons.                       | [Vanilla JS](https://github.com/rutmus/web-games-sdk/tree/main/examples/vanilla)                        |
-| [Starlight · React](https://rutmus.github.io/web-games-sdk/react/)        | Switch between eight languages. Collect stars and reload.                     | [React](https://github.com/rutmus/web-games-sdk/tree/main/examples/react)                               |
+| [Starlight · React](https://rutmus.github.io/web-games-sdk/react/)        | Try a custom language button and all twelve flags. Collect stars and reload.  | [React](https://github.com/rutmus/web-games-sdk/tree/main/examples/react)                               |
 | [Room counter](https://rutmus.github.io/web-games-sdk/server/)            | Add a point, try as a spectator, then replay your last move.                  | [Room handler](https://github.com/rutmus/web-games-sdk/tree/main/examples/server)                       |
 
 Both Starlight demos discard feedback. The room demo simulates a player and a spectator in one tab. Only the player can score, and replaying a move with an old version leaves the score unchanged. [Follow the three moves](docs/rooms.md#try-the-room-counter) to see how a real server would check them.
@@ -95,6 +95,8 @@ setLocale('he')
 t('score') // ניקוד
 t('launch') // שיגור הטיל
 ```
+
+Keep your own menu design with a [game-themed language popup](docs/localization.md#a-language-popup-with-your-own-button). Bind a button with `mountLanguagePopup(game.i18n)`, call `useLanguagePopup()` in React or mark a button with `data-game-language-trigger` on a page using the language adapter. All twelve SVG flags are available separately. The game owns the artwork, button placement and CSS.
 
 React games can drop `<LanguageSelect />` inside `<GameProvider>` and use `useI18n()`. See the [localization guide](docs/localization.md) for plain HTML, plurals, fallback languages and right-to-left layout.
 
@@ -171,7 +173,8 @@ For standalone install, viewport and feedback scripts, see the [static build gui
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Package root                        | Lifecycle, storage, audio playback, viewport, install and feedback UI, links, consent, errors and room client |
 | `/achievements`                     | Optional progress rules, tier unlocks, a local save slot and a customizable gallery                           |
-| `/languages`                        | Optional native picker with automatic detection, saved choices and dynamic control labels                     |
+| `/languages`                        | Native select or unstyled popup, automatic detection, saved choices and dynamic control labels                |
+| `/flags`                            | Native names, local SVG data URLs and individual assets such as `/flags/he.svg`                               |
 | `/locales`                          | Shared vocabulary and SDK dialog text in twelve languages                                                     |
 | `/react`                            | Provider, `useGame()`, `useAchievements()`, `useI18n()`, language picker and menu buttons                     |
 | `/pwa`                              | Manifest and network-first launch worker                                                                      |

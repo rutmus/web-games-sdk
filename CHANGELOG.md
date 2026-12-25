@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2 — 2026-12-26
+
+- Ship [local SVG flags](docs/localization.md#flags-without-a-popup) and native names for all twelve languages. Games can replace individual flags or hide them.
+- Add an optional [language popup](docs/localization.md#a-language-popup-with-your-own-button) for game-owned buttons, React and CLI pages. Games supply the theme and placement. Existing select controls and saved choices continue to work.
+- Show a themed switcher in the Starlight React example with all twelve languages.
+
 ## 0.8.1 — 2026-12-25
 
 - Add an optional badge gallery. Players can preview upgrades, follow one goal and wear a different earned badge on the home screen.

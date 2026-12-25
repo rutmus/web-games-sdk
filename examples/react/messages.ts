@@ -1,4 +1,4 @@
-import { ar, de, es, fr, he, ja, pt } from '@rutmus/web-games-sdk/locales'
+import { ar, de, es, fr, he, it, ja, ko, pt, ru, zh } from '@rutmus/web-games-sdk/locales'
 import type { Dictionary } from '@rutmus/web-games-sdk'
 
 // These three messages belong to this game. Buttons and dialogs use the shared vocabulary.
@@ -50,6 +50,35 @@ export const messages = {
     collect: 'Coletar uma estrela',
     stars: { one: '{count} estrela coletada', other: '{count} estrelas coletadas' },
     note: 'As estrelas ficam neste dispositivo. Esta demonstração descarta as opiniões.',
+  },
+  it: {
+    ...it,
+    collect: 'Raccogli una stella',
+    stars: { one: '{count} stella raccolta', other: '{count} stelle raccolte' },
+    note: 'Le stelle vengono salvate sul dispositivo. La demo non conserva i commenti.',
+  },
+  ru: {
+    ...ru,
+    collect: 'Собрать звезду',
+    stars: {
+      one: 'Собрана {count} звезда',
+      few: 'Собрано {count} звезды',
+      many: 'Собрано {count} звёзд',
+      other: 'Собрано {count} звезды',
+    },
+    note: 'Звёзды сохраняются на устройстве. Демо не сохраняет отзывы.',
+  },
+  ko: {
+    ...ko,
+    collect: '별 모으기',
+    stars: '모은 별 {count}개',
+    note: '별은 이 기기에 저장됩니다. 이 데모에서는 의견이 저장되지 않습니다.',
+  },
+  zh: {
+    ...zh,
+    collect: '收集一颗星星',
+    stars: '已收集 {count} 颗星星',
+    note: '星星保存在此设备上。此演示不会保留反馈。',
   },
   ja: {
     ...ja,
