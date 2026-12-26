@@ -181,6 +181,7 @@ function activate(
       // A fresh opt-in to play counts cannot revive a previous detailed id.
       if (!allow || !enabled()) localStorage.removeItem(statsKey)
       localStorage.setItem(key, allow ? 'on' : 'off')
+      if (!allow) localStorage.setItem(statsKey + '.choice', 'declined')
       failed = false
     } catch {
       failed = true
