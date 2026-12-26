@@ -151,6 +151,29 @@ test('live filters, replay stepping, locale changes and return preserve the sele
     assert.equal(get('.ml-frame').textContent, '1-2')
     await click('.ml-between button')
     assert.equal(get('[aria-pressed="true"]').textContent, 'Friends')
+    await click('.ml-match')
+    await act(async () =>
+      root.render(
+        createElement(MatchHistoryPanel, {
+          history: h,
+          friends: false,
+          initial: 'private',
+          legacy: { cpu: [4, 8], online: [5, 7], best: 2 },
+          renderBoard: () => null,
+        }),
+      ),
+    )
+    assert.deepEqual(
+      [...doc.querySelectorAll('.ml-tabs button')].map((i) => i.textContent),
+      ['Computer', 'Online'],
+    )
+    assert.equal(get('[aria-pressed="true"]').textContent, 'Computer')
+    assert.match(get('.ml-legacy').textContent, /4 \/ 8/)
+    assert.doesNotMatch(get('.ml-legacy').textContent, /5 \/ 7|Online|friends/i)
+    assert.equal(get('.ml-frame'), null)
+    await click('.ml-tabs button:nth-child(2)')
+    assert.equal(get('.ml-ring').textContent, '100%')
+    assert.equal((await h.list()).length, 3)
   } finally {
     await act(async () => root.unmount())
     window.close()
