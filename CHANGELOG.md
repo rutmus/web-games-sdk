@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 — 2026-12-26
+
+- Allow games to omit friend matches and mixed legacy totals from the history panel with `friends={false}`. Existing panels keep their defaults.
+
 ## 0.10.0 — 2026-12-26
 
 - Add [device match history](docs/history.md) with idempotent imports, independent public, friend, local and CPU records, filtered win rates and streaks.
