@@ -168,3 +168,4 @@ export function createSurvey(survey: Survey, origins: readonly string[]) {
   }
   return { feedbackEvent, deliver, receive }
 }
+export { postHogBrowser } from './webprovider.js'

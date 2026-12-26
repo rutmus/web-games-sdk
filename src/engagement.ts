@@ -1,5 +1,6 @@
 /** Only ask at a game-defined break. Never create a visitor id to decide when to ask. */
 export type Invitation = {
+  providerName?: string
   brand: string
   name: string
   accent?: string
@@ -20,7 +21,10 @@ export function invitation(input?: Invitation) {
       (typeof notice !== 'string' || !/^\/[a-z0-9_/-]+$/i.test(notice) || notice.includes('//')))
   )
     throw Error('Invalid invitation')
-  return { brand, name, accent, after, notice }
+  const { providerName = 'PostHog' } = input
+  if (typeof providerName !== 'string' || !providerName.trim() || providerName.length > 80)
+    throw Error('Invalid invitation provider')
+  return { brand, name, accent, after, notice, providerName }
 }
 // Standalone builds serialize this function. All inputs are explicit.
 export function invite(
@@ -146,7 +150,7 @@ export function invite(
       count < config.after ||
       !eligible() ||
       document.hidden ||
-      document.querySelector('dialog[open]')
+      document.querySelector('dialog[open]:not([data-game-intermission])')
     )
       return
     const lang = (document.documentElement.lang || navigator.language || 'en')
@@ -171,7 +175,7 @@ export function invite(
     heading.textContent = title
     const copy = document.createElement('div')
     copy.style.margin = '8px 0 14px'
-    copy.textContent = note
+    copy.textContent = note.replaceAll('PostHog', () => config.providerName)
     if (config.notice) {
       const link = document.createElement('a')
       link.href = config.notice
@@ -211,7 +215,7 @@ export function invite(
       'touchend',
     ])
       card.addEventListener(name, (e) => e.stopPropagation())
-    document.body.append(card)
+    ;(document.querySelector('dialog[open][data-game-intermission]') ?? document.body).append(card)
     offered = true
   }
   window.addEventListener(

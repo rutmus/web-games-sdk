@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 — 2026-12-26
+
+- Add replaceable counters and measurement providers, regional defaults, per-round outcomes and a separate replay consent control. Existing integrations keep their original defaults.
+- Separate the lazy PostHog browser adapter from consent and game lifecycle handling.
+
 ## 0.11.1 — 2026-12-26
 
 - Allow games to omit friend matches and mixed legacy totals from the history panel with `friends={false}`. Existing panels keep their defaults.

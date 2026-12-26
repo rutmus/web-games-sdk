@@ -97,3 +97,41 @@ For a branded invitation at a natural break, set the following fields inside you
 ```
 
 Call `window.dispatchEvent(new Event('game:intermission'))` when the player reaches the results screen or returns home, never during play. A start or `game:resume` hides the invitation. The threshold counts starts in memory. To include existing local progress, pass a CustomEvent with `detail: { rounds: completedRounds }`. The number stays on the device. No history is replayed at acceptance. Declining leaves the separate play counter unchanged. The existing privacy UI lets the player change the decision later. Respect earlier choices, including pre-existing denials known only to your app. Restrict measurement to eligible audiences, document the processing and keep recording consent separate.
+
+## Bring your own measurement provider
+
+The SDK does not install any analytics vendor. Use the optional counter callback and a branded invitation independently. An endpoint may select a regional default. It should return JSON with a single `level` of `off`, `basic` or `standard` over HTTPS, without caching or setting cookies. A timeout, a missing country or an invalid response does not enable tracking. A saved opt-out, DNT or GPC takes precedence. Use `regionalPolicy` from the analytics entry point on a trusted edge with your own reviewed country list. It never enables persistent IDs or replay.
+
+```ts
+import { mountPrivacy } from '@rutmus/web-games-sdk/privacy'
+import { mountMeasurement } from '@rutmus/web-games-sdk/discovery'
+import type { AnalyticsProvider, CounterProvider } from '@rutmus/web-games-sdk/analytics'
+
+export function measure(provider: AnalyticsProvider, counter: CounterProvider) {
+  const id = 'orbit'
+  const origin = 'https://play.example'
+  const privacy = mountPrivacy(
+    { id, origins: [origin], policyUrl: origin + '/policy', outcomes: true, simple: true },
+    undefined,
+    counter,
+  )
+  privacy.connectDiscovery((allowed) =>
+    mountMeasurement(
+      {
+        id,
+        url: origin + '/',
+        providerName: 'Example Metrics',
+        rounds: true,
+        invitation: { brand: 'Example Games', name: 'Orbit' },
+      },
+      provider,
+      allowed,
+    ),
+  )
+  return () => privacy.destroy()
+}
+```
+
+Basic receives game and action only. Standard has no visitor identity. Advanced receives the browser and visit identifiers after opt-in. A provider receives the session scope and returns a capture function and optional dispose method. Observe the abort signal, check active after async work, and discard queued calls on withdrawal. Emit one game:start per run and game:intermission at a safe break with an optional result of win, loss, draw, abandoned or completed. Resume dismisses the invitation. No previous actions are backfilled.
+
+The PostHog adapter is available as `postHogBrowser` from the posthog entry point or via `measurement.posthogJs` for the CLI. Install and pin posthog-js in the game. Set top-level `posthogJs` to ship only the browser assets for a framework integration. Enable standard only with a reviewed policy and server hashing configured. The standard adapter uses the official cookieless mode and enforces withdrawal before capture. It never runs in response to a refusal. This integration does not record sessions. For a separate recording provider, `createReplayControl` requires a separate affirmative choice in an advanced session. Request that permission separately and stop immediately on withdrawal. No analytics choice grants recording permission.
