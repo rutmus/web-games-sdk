@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 — 2026-12-26
+
+- Add [device match history](docs/history.md) with idempotent imports, independent public, friend, local and CPU records, filtered win rates and streaks.
+- Add an optional localized React history view with game-rendered replay frames, playback and step controls.
+
 ## 0.9.0 — 2026-12-26
 
 - Add optional [one-on-one matchmaking](docs/rooms.md#one-on-one-matchmaking) with a transactional D1 queue, private invitations, expiring seats and two-player rematches.
