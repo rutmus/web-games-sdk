@@ -1,8 +1,16 @@
+import type { CounterProvider, AnalyticsPolicy } from './providers.js'
+export type MeasurementGate = (() => boolean) & { standard?: () => boolean }
 /** Explicit production allowlist. No storage or network access at import time. */
 export interface PrivacyOptions {
   id: string
   origins: string[]
   countUrl?: string
+  /** Optional HTTPS endpoint returning {level:"basic"|"standard"|"off"}. Unknown fails closed. */
+  policyUrl?: string
+  /** Also count game:intermission once per accepted start. */
+  outcomes?: boolean
+  /** Expand options and expose separate consent before any regional default. */
+  simple?: boolean
   countsByDefault?: boolean
   countKey?: string
   legacyKey?: string
@@ -18,6 +26,9 @@ function settings(input: PrivacyOptions) {
     id,
     origins,
     countUrl,
+    policyUrl,
+    outcomes,
+    simple,
     countsByDefault,
     countKey,
     legacyKey,
@@ -56,6 +67,9 @@ function settings(input: PrivacyOptions) {
   return {
     id,
     origins: allowed,
+    policyUrl: policyUrl === undefined ? undefined : https(policyUrl).href,
+    simple: simple === true,
+    outcomes: outcomes === true,
     countUrl: countUrl === undefined ? undefined : https(countUrl).href,
     countsByDefault: countsByDefault === true,
     key,
@@ -67,7 +81,7 @@ function settings(input: PrivacyOptions) {
   }
 }
 
-type MountDetails = (enabled: () => boolean) => () => void
+type MountDetails = (enabled: MeasurementGate) => () => void
 
 // Also emitted as a standalone browser script. Keep all dependencies explicit.
 function activate(
@@ -75,6 +89,9 @@ function activate(
     id,
     origins,
     countUrl,
+    policyUrl,
+    outcomes,
+    simple,
     countsByDefault,
     key,
     statsKey,
@@ -84,6 +101,7 @@ function activate(
     detailText,
   }: ReturnType<typeof settings>,
   onDisabled?: () => void,
+  counter?: CounterProvider,
 ) {
   const live = origins.includes(location.origin)
   const controller = new AbortController()
@@ -94,12 +112,13 @@ function activate(
   let failed = false
   let mount: MountDetails | undefined, stop: (() => void) | undefined
   let dialog: HTMLDialogElement | undefined
-  function enabled() {
+  let policy: AnalyticsPolicy = policyUrl || !countsByDefault ? 'off' : 'basic'
+  let counting = false
+  function eligible() {
     if (!live || controller.signal.aborted || failed || blocked()) return false
     try {
       const flag = localStorage.getItem(key)
       if (flag !== null) return flag === 'on'
-      if (!countsByDefault) return false
       const old = legacyKey && JSON.parse(localStorage.getItem(legacyKey) ?? 'null')
       if (old?.allow === false && old.until > Date.now()) return false
       const prev = JSON.parse(localStorage.getItem(statsKey) ?? 'null')
@@ -108,8 +127,34 @@ function activate(
       return false
     }
   }
-  function start() {
-    if (!countUrl || !enabled()) return
+  function enabled() {
+    if (!eligible()) return false
+    try {
+      if (localStorage.getItem(key) === 'on' || policy !== 'off') return true
+      if (!policyUrl) return false
+      const old = JSON.parse(localStorage.getItem(statsKey) ?? 'null')
+      return (
+        typeof old?.id === 'string' &&
+        !!old.id &&
+        old.until > Date.now() &&
+        localStorage.getItem(statsKey + '.choice') !== 'declined'
+      )
+    } catch {
+      return false
+    }
+  }
+  const gate: MeasurementGate = Object.assign(() => (policyUrl ? eligible() : enabled()), {
+    standard: () => policy === 'standard' && enabled(),
+  })
+  function report(action: string) {
+    if (!enabled()) return
+    if (counter) {
+      try {
+        void Promise.resolve(counter({ game: id, action })).catch(() => {})
+      } catch {}
+      return
+    }
+    if (!countUrl) return
     try {
       void fetch(countUrl, {
         method: 'POST',
@@ -119,10 +164,30 @@ function activate(
         referrerPolicy: 'no-referrer',
         keepalive: true,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ game: id, action: 'game_start' }),
+        body: JSON.stringify({ game: id, action }),
       }).catch(() => {})
     } catch {}
   }
+  function start() {
+    counting = enabled()
+    if (counting) report('game_start')
+  }
+  if (outcomes)
+    window.addEventListener(
+      'game:intermission',
+      (e) => {
+        if (!counting) return
+        counting = false
+        const result = (e as CustomEvent).detail?.result
+        report(
+          typeof result === 'string' &&
+            ['win', 'loss', 'draw', 'completed', 'abandoned'].includes(result)
+            ? 'game_' + result
+            : 'game_end',
+        )
+      },
+      options,
+    )
   function render() {
     if (!dialog) return
     const on = enabled()
@@ -132,7 +197,8 @@ function activate(
     main.checked = on
     main.disabled = blocked() || !live
     dialog.querySelector('.rp-state')!.textContent = on ? 'On' : 'Off'
-    more.hidden = !on || !stop
+    more.hidden = !stop || (!on && !simple)
+    if (simple && !more.hidden) more.open = true
     if (more.hidden) {
       more.open = false
       detail.checked = false
@@ -143,21 +209,31 @@ function activate(
         ? 'Your browser has blocked analytics.'
         : failed
           ? 'Couldn’t save your choice. Sharing is off for this visit.'
-          : !on
-            ? 'Analytics are off for this site in this browser.'
-            : detail.checked
-              ? 'Detailed analytics are also on. Turn sharing off to stop both.'
-              : countUrl
-                ? 'Count game starts without a player ID. This setting applies to this game in this browser.'
-                : 'Detailed analytics require a separate opt-in.'
+          : simple && countUrl
+            ? (outcomes
+                ? 'Share game starts and results without a player ID.'
+                : 'Share game starts without a player ID.') +
+              (policy === 'standard'
+                ? ' Daily visit measurement is enabled unless you decline.'
+                : '')
+            : !on
+              ? 'Analytics are off for this site in this browser.'
+              : detail.checked
+                ? 'Detailed analytics are also on. Turn sharing off to stop both.'
+                : countUrl
+                  ? 'Count game starts without a player ID. This setting applies to this game in this browser.'
+                  : 'Detailed analytics require a separate opt-in.'
   }
   function sync() {
     const available = enabled()
-    if (!available) onDisabled?.()
-    if (!mount || !available) {
+    if (!available) {
+      counting = false
+      onDisabled?.()
+    }
+    if (!mount || !gate()) {
       stop?.()
       stop = undefined
-    } else if (!stop) stop = mount(enabled)
+    } else if (!stop) stop = mount(gate)
     render()
   }
   function connectDiscovery(next: MountDetails) {
@@ -199,6 +275,11 @@ function activate(
         '<div class="rp-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8.5 11.5l2.5 2.6 4.8-5"/></svg><h2 id="rp-title">Privacy</h2><button type="button" aria-label="Close privacy settings" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>' +
         '<label class="rp-choice"><span></span><span class="rp-state" aria-hidden="true"></span><input type="checkbox" role="switch" aria-describedby="rp-note" autocomplete="off"></label><p id="rp-note" role="status"></p>' +
         '<details><summary>More options</summary><label class="rp-choice"><span>Detailed analytics</span><input data-game-stats type="checkbox" role="switch" aria-describedby="rp-extra" autocomplete="off"></label><p id="rp-extra"></p></details>'
+      if (simple) {
+        const summary = panel.querySelector('summary')!
+        summary.hidden = true
+        summary.style.display = 'none'
+      }
       panel.querySelector('.rp-choice span')!.textContent = countUrl
         ? 'Share play counts'
         : 'Allow analytics'
@@ -210,7 +291,7 @@ function activate(
       extra.addEventListener(
         'change',
         (e) => {
-          if (!enabled() || !stop) {
+          if (!gate() || !stop) {
             e.stopPropagation()
             sync()
             return
@@ -253,7 +334,7 @@ function activate(
       render()
       if (dialog)
         dialog.querySelector('details')!.open =
-          dialog.querySelector<HTMLInputElement>('input[data-game-stats]')!.checked
+          simple || dialog.querySelector<HTMLInputElement>('input[data-game-stats]')!.checked
     })
     if (!dialog.open) dialog.showModal()
   }
@@ -280,6 +361,30 @@ function activate(
     options,
   )
   window.addEventListener('pageshow', sync, options)
+  window.addEventListener('game:consent-change', sync, options)
+  if (policyUrl && eligible()) {
+    try {
+      void fetch(policyUrl, {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+        redirect: 'error',
+        signal: controller.signal,
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!eligible()) return
+          if (data?.level === 'basic' || data?.level === 'standard') {
+            policy = data.level
+            sync()
+            window.dispatchEvent(new window.Event('game:policy-ready'))
+          }
+        })
+        .catch(() => {})
+    } catch {}
+  }
   return {
     enabled,
     start,
@@ -296,8 +401,12 @@ function activate(
     },
   }
 }
-export function mountPrivacy(config: PrivacyOptions, onDisabled?: () => void) {
-  return activate(settings(config), onDisabled)
+export function mountPrivacy(
+  config: PrivacyOptions,
+  onDisabled?: () => void,
+  counter?: CounterProvider,
+) {
+  return activate(settings(config), onDisabled, counter)
 }
 export type Privacy = ReturnType<typeof mountPrivacy>
 export function privacyScript(config: PrivacyOptions) {

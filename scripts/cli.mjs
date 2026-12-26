@@ -40,7 +40,7 @@ if (args[0] === 'audit') {
       : await existing('index.html'),
     flags.includes('--replace'),
   )
-  if (config.measurement?.posthogJs) {
+  if (config.measurement?.posthogJs || config.posthogJs === true) {
     const require = createRequire(resolve(configPath))
     const base = require.resolve('posthog-js/package.json')
     const asset = (file) => readFile(join(base, '..', file), 'utf8')
@@ -71,6 +71,7 @@ if (args[0] === 'audit') {
       ...(config.feedback === 'posthog' ? ['posthog'] : []),
     ])
       files['game-' + file + '.mjs'] = (await read('dist/' + file + '.js'))
+        .replace(/export { postHogBrowser } from .*webprovider[.]js.*$/m, '')
         .replaceAll('./options.js', './game-options.mjs')
         .replaceAll('./i18n.js', './game-i18n.mjs')
   }
