@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 — 2026-12-26
+
+- Allow games to omit friend matches and mixed legacy totals from the history panel with `friends={false}`. Existing panels keep their defaults.
+
 ## 0.11.0 — 2026-12-26
 
 - Offer optional, localized analytics at intermissions with a configurable play threshold. Remember refusals and honor browser signals.

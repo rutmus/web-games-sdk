@@ -25,6 +25,8 @@ export type HistoryProps<T> = {
   history: MatchHistory<T>
   difficulties?: readonly string[]
   variants?: readonly string[]
+  /** Defaults to true. Disable to omit friend games and mixed legacy online totals. */
+  friends?: boolean
   local?: boolean
   initial?: MatchSource
   renderBoard: (replay: T, step: number, summary: MatchSummary) => ReactNode
@@ -76,6 +78,7 @@ export function MatchHistoryPanel<T>({
   variants = [],
   difficulties = [],
   initial = 'cpu',
+  friends = true,
   local,
   renderBoard,
   legacy,
@@ -84,11 +87,16 @@ export function MatchHistoryPanel<T>({
   const t = historyLabels(locale)
   const [rows, setRows] = useState<MatchSummary[]>([])
   const [loading, setLoading] = useState(true)
-  const [source, choose] = useState<MatchSource>(initial)
+  const sources: MatchSource[] = ['cpu', 'public']
+  if (friends) sources.push('private')
+  if (local) sources.push('local')
+  const [selected, choose] = useState<MatchSource>(initial)
+  const source = sources.includes(selected) ? selected : 'cpu'
   const [difficulty, level] = useState('')
   const [variant, mode] = useState('')
   const [page, go] = useState(0)
-  const [active, show] = useState<MatchSummary>()
+  const [current, show] = useState<MatchSummary>()
+  const active = current?.source === source ? current : undefined
   const [log, loaded] = useState<{ data: T | undefined }>()
   const [step, seek] = useState(0)
   const [playing, play] = useState(false)
@@ -185,8 +193,6 @@ export function MatchHistoryPanel<T>({
       </select>
     </label>
   )
-  const sources: MatchSource[] = ['cpu', 'public', 'private']
-  if (local) sources.push('local')
   const size = 8
   return (
     <div
@@ -358,18 +364,23 @@ export function MatchHistoryPanel<T>({
                 </button>
               </div>
             )}
-            {legacy && !!(legacy.cpu[1] || legacy.online[1] || legacy.best) && (
+            {legacy && !!(legacy.cpu[1] || (friends && (legacy.online[1] || legacy.best))) && (
               <details className="ml-legacy">
                 <summary>{t('legacy')}</summary>
-                {(['cpu', 'online'] as const).map((k) => (
-                  <div key={k}>
-                    {t(k === 'cpu' ? k : 'public')} · {t('wins')} {legacy[k][0]} / {legacy[k][1]}
-                  </div>
-                ))}
                 <div>
-                  {t('best')} · {legacy.best}
+                  {t('cpu')} · {t('wins')} {legacy.cpu[0]} / {legacy.cpu[1]}
                 </div>
-                <small>{t('mixed')}</small>
+                {friends && (
+                  <>
+                    <div>
+                      {t('public')} · {t('wins')} {legacy.online[0]} / {legacy.online[1]}
+                    </div>
+                    <div>
+                      {t('best')} · {legacy.best}
+                    </div>
+                    <small>{t('mixed')}</small>
+                  </>
+                )}
               </details>
             )}
           </>
