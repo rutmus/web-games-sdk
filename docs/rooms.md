@@ -85,3 +85,22 @@ const stop = room.subscribe(
 If your host uses short-lived bearer credentials, provide `headers: () => ({ Authorization: 'Bearer ' + currentAccessToken() })` as an option. Keep token issuance, refresh and storage in the host. The SDK does not persist these headers. Never put secrets into room IDs, links, logs, analytics or saves.
 
 Subscriptions poll serially, back off on transient failures and stop on 401, 403, 404 or 410. The default interval is 1,200 ms. `stop()` aborts in-flight reads. Writes never retry automatically. On 409, reload and let the player choose again. A 422 means the rules rejected the move.
+
+## One-on-one matchmaking
+
+Use `@rutmus/web-games-sdk/matchmaking` on the server. Run the exported `matchSchema` once in a migration for each game's D1 database. Each game needs its own database. Keep the existing snapshot handler for games that don't need a queue.
+
+- Give each tab a random seat secret such as `crypto.randomUUID()`. Keep it in session storage for reloads and send it to your own server over HTTPS. Hash it there with `await seatKey(secret)`. Enforce request limits on the server.
+- Call `runMatch(db, {action, code, mode}, playerHash, name, rules)`. Supply trusted modes, an initial `turnMs` and a pure `start(starter, mode, previous)` factory. Use `find` to claim the oldest waiting opponent in a mode, or `create` and `join` for a five-minute private invitation. A single D1 batch handles the claim and fallback insert. The starter is a seat index.
+- Poll with the seat secret and code. A public queue seat expires after 20 seconds without a heartbeat. Stop polling on cancellation or expiry. Treat a null row as unavailable. Use `seatOf(row, playerHash)` and your game rules to return only that player's view. **Never return the database row, seat hashes or hidden game state.**
+- In `play(row, game, seat, now)`, handle moves, departures and expired turn clocks. Validate stale commands, mutate the game and set `row.deadline` or call `finishMatch(row, reason, now)`. Return true to commit. The callback may run again after a version conflict. Use `changed` for notifications after commit.
+- Each seat may vote once with `rematch` during the two-minute result window. Two votes flip the starter and call `start` with the previous game. Use `validate` to reject stale round IDs. Send `leave` to withdraw a pending offer or cancel a search.
+
+In the browser, import `inviteLink`, `invitation`, `roomCode` and `shareInvite` from `@rutmus/web-games-sdk/pvp`. Use a trusted canonical URL. Call sharing from a button press and keep the code visible for manual copying.
+
+```ts
+const url = inviteLink('https://example.org/play', code)
+const result = await shareInvite({ code, url, title: 'Join my game' })
+```
+
+Sharing tries the native sheet, then copies the link if unavailable. Cancelling the sheet leaves the clipboard alone. Use `via: 'code'` or `via: 'link'` for explicit copy buttons.

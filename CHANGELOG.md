@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 — 2026-12-26
+
+- Add optional [one-on-one matchmaking](docs/rooms.md#one-on-one-matchmaking) with a transactional D1 queue, private invitations, expiring seats and two-player rematches.
+- Add browser helpers for canonical room links, native sharing and clipboard fallback.
+
 ## 0.8.2 — 2026-12-26
 
 - Ship [local SVG flags](docs/localization.md#flags-without-a-popup) and native names for all twelve languages. Games can replace individual flags or hide them.
