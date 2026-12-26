@@ -1,3 +1,4 @@
+import { invitation, invite, type Invitation } from './engagement.js'
 /** Report only recognized sources. Drop full URLs, search terms and unknown tags. */
 export function aiReferral(referrer: string, page: string) {
   const services = new Map([
@@ -40,6 +41,10 @@ export type DiscoveryConfig = {
   startEvent?: string
   /** Also allow these exact routes. Events still use the canonical URL. */
   paths?: string[]
+  /** Offer optional analytics at a safe break after multiple starts. */
+  invitation?: Invitation
+  /** Use the official posthog-js slim browser module from the game's own origin. */
+  posthogJs?: boolean
 }
 
 // Only these fields may cross the boundary from build settings to browser code.
@@ -53,6 +58,8 @@ function settings({
   support,
   startEvent,
   paths,
+  invitation: prompt,
+  posthogJs,
 }: DiscoveryConfig) {
   if (
     typeof id !== 'string' ||
@@ -87,7 +94,10 @@ function settings({
       paths.some((v) => typeof v !== 'string' || !/^\/(?!\/)[a-zA-Z0-9_/-]*$/.test(v)))
   )
     throw Error('Invalid measurement paths')
+  if (posthogJs !== undefined && typeof posthogJs !== 'boolean') throw Error('Invalid PostHog flag')
   return {
+    ...(prompt !== undefined ? { prompt: invitation(prompt) } : {}),
+    ...(posthogJs ? { posthogJs: true } : {}),
     id,
     url: start.href,
     token,
@@ -101,8 +111,20 @@ function settings({
 
 // This function is also emitted as a standalone browser script. Pass all dependencies explicitly.
 function activate(
-  { id, url, token, host, project, support, startEvent, paths }: ReturnType<typeof settings>,
+  {
+    id,
+    url,
+    token,
+    host,
+    project,
+    support,
+    startEvent,
+    paths,
+    prompt,
+    posthogJs,
+  }: ReturnType<typeof settings>,
   classify: typeof aiReferral,
+  install: typeof invite | undefined,
   allowed?: () => boolean,
 ) {
   const start = new URL(url)
@@ -141,6 +163,8 @@ function activate(
     returning = false,
     visitorId = '',
     session = ''
+  type WebClient = { capture: (event: string, props: object, opts: object) => unknown }
+  let web: Promise<WebClient> | undefined
   const send = (event: string) => {
     const visitor = read()
     if (!visitor || visitor !== visitorId || !session) return
@@ -160,6 +184,64 @@ function activate(
       ...(project ? { project } : {}),
       ...(event === 'support_click' && support ? { destination: support.destination } : {}),
       returning_browser: returning,
+    }
+    if (posthogJs) {
+      // This path is opt-in only. Load a local pinned distribution lazily.
+      // Whitelist each outgoing payload rather than forwarding automatic URL,
+      // device, link and referrer properties that could contain room details.
+      const source = '/game-posthog-client.js'
+      const activeSession = session
+      web ??= import(/* @vite-ignore */ source).then(({ default: ph }) => {
+        if (controller.signal.aborted || read() !== visitor || activeSession !== session)
+          throw Error('Revoked')
+        return ph.init(
+          token,
+          {
+            api_host: host,
+            persistence: 'memory',
+            disable_persistence: true,
+            person_profiles: 'never',
+            autocapture: false,
+            capture_pageview: false,
+            capture_pageleave: false,
+            disable_session_recording: true,
+            disable_surveys: true,
+            advanced_disable_decide: true,
+            advanced_disable_feature_flags: true,
+            disable_external_dependency_loading: true,
+            capture_performance: false,
+            capture_exceptions: false,
+            request_batching: false,
+            save_referrer: false,
+            store_google: false,
+            disable_compression: true,
+            bootstrap: { distinctID: visitor, isIdentifiedID: false },
+            before_send: (data: { event: string; properties: Record<string, unknown> }) => {
+              if (
+                controller.signal.aborted ||
+                read() !== visitor ||
+                activeSession !== session ||
+                !['$pageview', 'game_started', 'support_click'].includes(data.event)
+              )
+                return null
+              const clean: Record<string, unknown> = { token }
+              for (const name of [...Object.keys(properties), 'destination'])
+                if (name in data.properties) clean[name] = data.properties[name]
+              return { event: data.event, properties: clean }
+            },
+          },
+          'game_' + id.replaceAll('-', '_') + '_' + session.replaceAll('-', ''),
+        )
+      })
+      void web
+        .then((client) => {
+          if (!controller.signal.aborted && read() === visitor && activeSession === session)
+            client.capture(event, properties, { send_instantly: true })
+        })
+        .catch(() => {
+          if (activeSession === session) web = undefined
+        })
+      return
     }
     try {
       void fetch(host + '/i/v0/e/', {
@@ -183,6 +265,7 @@ function activate(
   const update = (existing: boolean) => {
     const enabled = read()
     if (!enabled || visitorId !== enabled) {
+      web = undefined
       visitorId = enabled
       view = played = false
       session = ''
@@ -195,22 +278,31 @@ function activate(
     }
     sync()
   }
+  function choose(yes: boolean) {
+    revoked = true
+    try {
+      if (yes && !blocked()) {
+        const value = { id: crypto.randomUUID(), until: Date.now() + 180 * 86400000 }
+        if (prompt) localStorage.setItem(key + '.choice', 'allowed')
+        localStorage.setItem(key, JSON.stringify(value))
+      } else {
+        localStorage.removeItem(key)
+        if (prompt) localStorage.setItem(key + '.choice', 'declined')
+      }
+      revoked = false
+    } catch {}
+    update(false)
+    return !revoked && !!read() === yes
+  }
+  const close =
+    prompt && install?.(prompt, key, startEvent ?? 'game:start', controller.signal, blocked, choose)
   document.addEventListener(
     'change',
     (e) => {
       const box = e.target
       if (!(box instanceof HTMLInputElement) || !box.matches('input[data-game-stats]')) return
-      revoked = true
-      try {
-        if (box.checked && !blocked()) {
-          localStorage.setItem(
-            key,
-            JSON.stringify({ id: crypto.randomUUID(), until: Date.now() + 180 * 86400000 }),
-          )
-        } else localStorage.removeItem(key)
-        revoked = false
-      } catch {}
-      update(false)
+      close?.()
+      choose(box.checked)
     },
     options,
   )
@@ -250,12 +342,20 @@ function activate(
 }
 
 export function mountDiscovery(config: DiscoveryConfig, allowed?: () => boolean) {
-  return activate(settings(config), aiReferral, allowed)
+  return activate(settings(config), aiReferral, invite, allowed)
 }
 
 export function discoveryScript(config: DiscoveryConfig, gated = false) {
   const value = JSON.stringify(settings(config)).replaceAll('<', '\\u003c')
-  const script = '(' + activate.toString() + ')(' + value + ', ' + aiReferral.toString()
+  const script =
+    '(' +
+    activate.toString() +
+    ')(' +
+    value +
+    ', ' +
+    aiReferral.toString() +
+    ', ' +
+    (config.invitation ? invite.toString() : 'undefined')
   return gated
     ? 'window.gamePrivacy?.connectDiscovery(allowed => ' + script + ', allowed));\n'
     : script + ');\n'

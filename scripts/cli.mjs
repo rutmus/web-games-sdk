@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { readFile, writeFile, mkdir, rename, rm, lstat } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { createRequire } from 'node:module'
 import { validateLabels, validateCatalogPath } from '../dist/languages.js'
 import { buildGame } from '../dist/build.js'
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8')
@@ -39,6 +40,13 @@ if (args[0] === 'audit') {
       : await existing('index.html'),
     flags.includes('--replace'),
   )
+  if (config.measurement?.posthogJs) {
+    const require = createRequire(resolve(configPath))
+    const base = require.resolve('posthog-js/package.json')
+    const asset = (file) => readFile(join(base, '..', file), 'utf8')
+    files['game-posthog-client.js'] = await asset('dist/module.slim.no-external.js')
+    files['game-posthog-LICENSE.txt'] = await asset('LICENSE')
+  }
   const managedIndex = 'index.html' in files
   const wrap = async (file, call) =>
     '(function(){\n' +
@@ -137,6 +145,8 @@ if (args[0] === 'audit') {
     'game-achievements.js',
     'game-achievements.css',
     'game-discovery.js',
+    'game-posthog-client.js',
+    'game-posthog-LICENSE.txt',
     'game-privacy.js',
     'game-lifecycle.js',
     'game-page.json',

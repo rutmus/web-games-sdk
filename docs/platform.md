@@ -84,3 +84,16 @@ The original command without `build` still works. See the [static build guide](s
 Supply one directory per game with `game.json` or `game-sdk.json`. The command inspects common source locations, package pins, and receipts in public, dist or the game root. It never runs project scripts. The grid uses `wired` for detected calls or script references, `config` for settings without detected wiring, `custom` for recognized local integrations and `-` for no match. A static scan can miss aliases and dynamic loaders or count unused code. Verify gameplay, consent and deployment separately.
 
 Use `--json` for a report and `--strict` to fail CI on findings. Keep the build's `--check` step for exact output comparisons.
+
+## Optional return-visit measurement
+
+For a branded invitation at a natural break, set the following fields inside your game's existing `measurement` config and keep its privacy gate. The CLI copies the distribution and license from your app's pinned `posthog-js` dependency when `posthogJs` is enabled. Framework integrations should serve that same slim, no-external ESM build at `/game-posthog-client.js`. The browser imports it only after permission. The SDK keeps its existing per-game ID and expiry and gives PostHog memory-only storage. Only a canonical page view, first start and an optional marked support click are allowed. Replay, profiling and automatic collection are disabled.
+
+```json
+{
+  "invitation": { "brand": "Studio", "name": "Orbit", "accent": "#ffd65c", "after": 3 },
+  "posthogJs": true
+}
+```
+
+Call `window.dispatchEvent(new Event('game:intermission'))` when the player reaches the results screen or returns home, never during play. A start or `game:resume` hides the invitation. The threshold counts starts in memory. To include existing local progress, pass a CustomEvent with `detail: { rounds: completedRounds }`. The number stays on the device. No history is replayed at acceptance. Declining leaves the separate play counter unchanged. The existing privacy UI lets the player change the decision later. Respect earlier choices, including pre-existing denials known only to your app. Restrict measurement to eligible audiences, document the processing and keep recording consent separate.

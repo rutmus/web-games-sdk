@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0 — 2026-12-26
+
+- Offer optional, localized analytics at intermissions with a configurable play threshold. Remember refusals and honor browser signals.
+- Support lazy, first-party loading of the official PostHog browser client with a fixed event allowlist and no replay. See [integration notes](docs/platform.md).
+
 ## 0.10.0 — 2026-12-26
 
 - Add [device match history](docs/history.md) with idempotent imports, independent public, friend, local and CPU records, filtered win rates and streaks.
