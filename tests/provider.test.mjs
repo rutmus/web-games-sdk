@@ -101,6 +101,7 @@ test('regional default, no id until grant, one outcome, safe dimensions, revoke'
           url: origin,
           posthogJs: true,
           rounds: true,
+          milestones: { names: ['level_cleared'], fields: { game_level: ['easy'] } },
           token: 'phc_' + 'example',
           invitation: { brand: 'Test', name: 'Orbit' },
         },
@@ -110,6 +111,14 @@ test('regional default, no id until grant, one outcome, safe dimensions, revoke'
     const emit = (event, result) =>
       w.dispatchEvent(new w.CustomEvent('game:' + event, { detail: { result } }))
     const tick = () => new Promise((r) => setImmediate(r))
+    await tick()
+    const milestone = () =>
+      w.dispatchEvent(
+        new w.CustomEvent('game:milestone', {
+          detail: { name: 'level_cleared', game_level: 'easy', code: 'SECRET' },
+        }),
+      )
+    milestone()
     await tick()
     assert.equal(w.localStorage.length, 0)
     assert.equal(captured.length, level === 'standard' ? 1 : 0)
@@ -129,9 +138,14 @@ test('regional default, no id until grant, one outcome, safe dimensions, revoke'
     emit('intermission', 'draw')
     await tick()
     assert.equal(captured.at(-1).properties.result, 'win')
+    milestone()
+    await tick()
+    assert.equal(captured.at(-1).event, 'level_cleared')
+    assert.equal(captured.at(-1).properties.game_level, 'easy')
     assert.doesNotMatch(JSON.stringify({ posted, captured }), /SECRET/)
     const before = [posted.length, captured.length]
     w.gamePrivacy.change(false)
+    milestone()
     emit('start')
     emit('intermission', 'win')
     await tick()

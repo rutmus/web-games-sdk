@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- Add [seeded single-elimination tournaments](docs/tournament.md) with validated, serializable rounds and replayable simulation streams.
+- Allow games to define an optional finite set of measurement events and values. Milestones require advanced consent.
+
 ## 0.12.0 — 2026-12-26
 
 - Add replaceable counters and measurement providers, regional defaults, per-round outcomes and a separate replay consent control. Existing integrations keep their original defaults.
