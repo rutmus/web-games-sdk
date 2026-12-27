@@ -1,3 +1,4 @@
+import { replayDisclosure } from './replay.js'
 import type { CounterProvider, AnalyticsPolicy } from './providers.js'
 export type MeasurementGate = (() => boolean) & { standard?: () => boolean }
 /** Explicit production allowlist. No storage or network access at import time. */
@@ -19,6 +20,8 @@ export interface PrivacyOptions {
   /** Set false to provide your own controls. */
   dialogId?: string | false
   detailText?: string
+  replayNotice?: string
+  providerName?: string
 }
 
 function settings(input: PrivacyOptions) {
@@ -78,6 +81,8 @@ function settings(input: PrivacyOptions) {
     event: event ?? 'game:start',
     dialogId: dialogId ?? 'game-privacy',
     detailText,
+    replay: replayDisclosure(input.replayNotice),
+    providerName: input.providerName ?? 'PostHog',
   }
 }
 
@@ -99,6 +104,8 @@ function activate(
     event,
     dialogId,
     detailText,
+    replay,
+    providerName,
   }: ReturnType<typeof settings>,
   onDisabled?: () => void,
   counter?: CounterProvider,
@@ -194,6 +201,23 @@ function activate(
     const main = dialog.querySelector<HTMLInputElement>('input')!
     const detail = dialog.querySelector<HTMLInputElement>('input[data-game-stats]')!
     const more = dialog.querySelector('details')!
+    if (replay) {
+      const lang = (dialog.lang || document.documentElement.lang || navigator.language || 'en')
+        .split('-')[0]!
+        .toLowerCase()
+      const [message, policy, legacy] = replay.words[lang] ?? replay.words.en!
+      let old = false
+      try {
+        const saved = JSON.parse(localStorage.getItem(statsKey) || 'null')
+        old = saved?.until > Date.now() && saved.replayNotice !== replay.url
+      } catch {}
+      dialog.querySelector('#rp-disclosure')!.textContent = old
+        ? legacy
+        : message.replaceAll('PostHog', () => providerName)
+      dialog.querySelector('#rp-policy')!.textContent = policy
+      if (old) delete detail.dataset.replayNotice
+      else detail.dataset.replayNotice = replay.url
+    }
     main.checked = on
     main.disabled = blocked() || !live
     dialog.querySelector('.rp-state')!.textContent = on ? 'On' : 'Off'
@@ -287,6 +311,22 @@ function activate(
         detailText ?? 'Use a browser ID to measure visits, traffic sources and plays.'
       const main = panel.querySelector('input')!
       const extra = panel.querySelector<HTMLInputElement>('input[data-game-stats]')!
+      if (replay) {
+        const details = panel.querySelector('details')!
+        const disclosure = document.createElement('p')
+        disclosure.id = 'rp-disclosure'
+        const link = document.createElement('a')
+        link.href = replay.url
+        link.id = 'rp-policy'
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.style.cssText =
+          'color:inherit;text-decoration:underline;display:inline-block;padding:6px 0'
+        panel.querySelector<HTMLElement>('#rp-extra')!.hidden = true
+        extra.setAttribute('aria-describedby', 'rp-disclosure')
+        details.append(disclosure)
+        panel.append(link)
+      }
       main.addEventListener('change', () => change(main.checked), options)
       extra.addEventListener(
         'change',

@@ -215,7 +215,22 @@ function activate(
     session = ''
   let driver: ReturnType<AnalyticsProvider> | undefined
   let life: AbortController | undefined
+  function replayGrant(visitor: string) {
+    if (!prompt?.replay || visitor === '#daily') return
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null')
+      if (
+        saved?.id === visitor &&
+        saved.replayNotice === prompt.replay.url &&
+        Number.isFinite(saved.until) &&
+        saved.until > Date.now()
+      )
+        return saved.until as number
+    } catch {}
+  }
+  let replayUntil: number | undefined
   function release() {
+    replayUntil = undefined
     life?.abort()
     life = undefined
     try {
@@ -251,15 +266,46 @@ function activate(
     if (provider) {
       const current = session
 
-      const active = () => !controller.signal.aborted && read() === visitor && current === session
+      const until = replayGrant(visitor)
+      const active = () =>
+        !controller.signal.aborted &&
+        read() === visitor &&
+        current === session &&
+        (!until || replayGrant(visitor) === until)
       try {
         if (!driver) {
+          replayUntil = until
           life = new AbortController()
+          if (until) {
+            const signal = life.signal
+            let timer: number
+            function check() {
+              if (signal.aborted) return
+              if (!active()) {
+                release()
+                sync()
+                return
+              }
+              timer = window.setTimeout(
+                check,
+                Math.max(1, Math.min(2147483647, until! - Date.now())),
+              )
+            }
+            signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true })
+            check()
+          }
           const shared = { game: id, active, signal: life.signal }
           driver = provider(
             daily
               ? { ...shared, level: 'standard' }
-              : { ...shared, level: 'advanced', visitor, session, returning },
+              : {
+                  ...shared,
+                  level: 'advanced',
+                  visitor,
+                  session,
+                  returning,
+                  ...(until ? { replay: true } : {}),
+                },
           )
         }
         const {
@@ -306,7 +352,7 @@ function activate(
   }
   const update = (existing: boolean) => {
     const enabled = read()
-    if (!enabled || visitorId !== enabled) {
+    if (!enabled || visitorId !== enabled || (driver && replayUntil !== replayGrant(enabled))) {
       ref = undefined
       release()
       playing = false
@@ -322,11 +368,15 @@ function activate(
     }
     sync()
   }
-  function choose(yes: boolean) {
+  function choose(yes: boolean, disclosure?: string) {
     revoked = true
     try {
       if (yes && !blocked()) {
-        const value = { id: crypto.randomUUID(), until: Date.now() + 180 * 86400000 }
+        const value = {
+          id: crypto.randomUUID(),
+          until: Date.now() + 180 * 86400000,
+          ...(disclosure && prompt?.replay?.url === disclosure ? { replayNotice: disclosure } : {}),
+        }
         if (prompt || allowed?.standard?.()) localStorage.setItem(key + '.choice', 'allowed')
         localStorage.setItem(key, JSON.stringify(value))
       } else {
@@ -347,7 +397,7 @@ function activate(
       const box = e.target
       if (!(box instanceof HTMLInputElement) || !box.matches('input[data-game-stats]')) return
       close?.()
-      choose(box.checked)
+      choose(box.checked, box.dataset?.replayNotice)
     },
     options,
   )

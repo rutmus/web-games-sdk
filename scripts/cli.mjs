@@ -45,6 +45,8 @@ if (args[0] === 'audit') {
     const base = require.resolve('posthog-js/package.json')
     const asset = (file) => readFile(join(base, '..', file), 'utf8')
     files['game-posthog-client.js'] = await asset('dist/module.slim.no-external.js')
+    if (config.privacy?.replayNotice || config.measurement?.invitation?.replayNotice)
+      files['game-posthog-replay.js'] = await asset('dist/module.full.no-external.js')
     files['game-posthog-LICENSE.txt'] = await asset('LICENSE')
   }
   const managedIndex = 'index.html' in files
@@ -147,6 +149,7 @@ if (args[0] === 'audit') {
     'game-achievements.css',
     'game-discovery.js',
     'game-posthog-client.js',
+    'game-posthog-replay.js',
     'game-posthog-LICENSE.txt',
     'game-privacy.js',
     'game-lifecycle.js',

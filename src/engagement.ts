@@ -1,3 +1,4 @@
+import { replayDisclosure } from './replay.js'
 /** Only ask at a game-defined break. Never create a visitor id to decide when to ask. */
 export type Invitation = {
   providerName?: string
@@ -7,6 +8,7 @@ export type Invitation = {
   after?: number
   /** Optional first-party, relative link to the game's full notice. */
   notice?: string
+  replayNotice?: string
 }
 export function invitation(input?: Invitation) {
   if (input === undefined) return
@@ -24,7 +26,15 @@ export function invitation(input?: Invitation) {
   const { providerName = 'PostHog' } = input
   if (typeof providerName !== 'string' || !providerName.trim() || providerName.length > 80)
     throw Error('Invalid invitation provider')
-  return { brand, name, accent, after, notice, providerName }
+  return {
+    brand,
+    name,
+    accent,
+    after,
+    notice,
+    providerName,
+    replay: replayDisclosure(input.replayNotice),
+  }
 }
 // Standalone builds serialize this function. All inputs are explicit.
 export function invite(
@@ -33,7 +43,7 @@ export function invite(
   start: string,
   signal: AbortSignal,
   blocked: () => boolean,
-  choose: (yes: boolean) => boolean,
+  choose: (yes: boolean, disclosure?: string) => boolean,
 ) {
   const words: Record<string, [string, string, string, string, string]> = {
     en: [
@@ -175,11 +185,15 @@ export function invite(
     heading.textContent = title
     const copy = document.createElement('div')
     copy.style.margin = '8px 0 14px'
-    copy.textContent = note.replaceAll('PostHog', () => config.providerName)
-    if (config.notice) {
+    const replay = config.replay
+    const message = replay && (replay.words[lang] ?? replay.words.en!)
+    copy.textContent = (message?.[0] ?? note).replaceAll('PostHog', () => config.providerName)
+    if (config.notice || replay) {
       const link = document.createElement('a')
-      link.href = config.notice
-      link.textContent = more
+      link.href = replay?.url ?? config.notice!
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = message?.[1] ?? more
       link.style.color = 'white'
       copy.append(' ', link)
     }
@@ -190,7 +204,7 @@ export function invite(
         close()
         return
       }
-      if (choose(allow) || !allow) close()
+      if (choose(allow, replay?.url) || !allow) close()
     }
     for (const allow of [false, true]) {
       const b = document.createElement('button')
