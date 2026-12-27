@@ -5,7 +5,7 @@ export type AnalyticsSession = {
   signal: AbortSignal
 } & (
   | { level: 'standard' }
-  | { level: 'advanced'; visitor: string; session: string; returning: boolean }
+  | { level: 'advanced'; visitor: string; session: string; returning: boolean; replay?: boolean }
 )
 
 export type AnalyticsEvent = {

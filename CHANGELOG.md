@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0
+
+- Add optional localized replay disclosure, a policy link, scoped consent and a lazy PostHog replay bundle. Older grants remain analytics-only.
+
 ## 0.13.0
 
 - Add [seeded single-elimination tournaments](docs/tournament.md) with validated, serializable rounds and replayable simulation streams.
