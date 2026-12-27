@@ -50,6 +50,8 @@ export type DiscoveryConfig = {
   posthogJs?: boolean
   /** Track every start and explicit outcome. No game payloads or input are read. */
   rounds?: boolean
+  /** Optional finite vocabulary for advanced-consent events. No arbitrary values. */
+  milestones?: { names: string[]; fields: Record<string, string[]> }
 }
 
 // Only these fields may cross the boundary from build settings to browser code.
@@ -67,6 +69,7 @@ function settings(
     invitation: prompt,
     posthogJs,
     rounds,
+    milestones,
   }: Omit<DiscoveryConfig, 'token'> & { token?: string },
   injected = false,
 ) {
@@ -103,7 +106,33 @@ function settings(
   )
     throw Error('Invalid measurement paths')
   if (posthogJs !== undefined && typeof posthogJs !== 'boolean') throw Error('Invalid PostHog flag')
+  const vocabulary = (values: unknown): values is string[] =>
+    Array.isArray(values) &&
+    values.length > 0 &&
+    values.every((v) => typeof v === 'string' && /^[a-z0-9_-]{1,64}$/.test(v))
+  if (
+    milestones !== undefined &&
+    (!vocabulary(milestones?.names) ||
+      milestones.names.some((n) => ['game_started', 'game_ended', 'support_click'].includes(n)) ||
+      !milestones.fields ||
+      typeof milestones.fields !== 'object' ||
+      Array.isArray(milestones.fields) ||
+      Object.entries(milestones.fields).some(
+        ([key, values]) => !/^game_[a-z0-9_]{1,40}$/.test(key) || !vocabulary(values),
+      ))
+  )
+    throw Error('Invalid milestone vocabulary')
   return {
+    ...(milestones
+      ? {
+          milestones: {
+            names: [...milestones.names],
+            fields: Object.fromEntries(
+              Object.entries(milestones.fields).map(([k, v]) => [k, [...v]]),
+            ),
+          },
+        }
+      : {}),
     ...(prompt !== undefined ? { prompt: invitation(prompt) } : {}),
     ...(rounds === true ? { rounds: true } : {}),
     ...(posthogJs ? { posthogJs: true } : {}),
@@ -132,6 +161,7 @@ function activate(
     prompt,
     posthogJs,
     rounds,
+    milestones,
   }: ReturnType<typeof settings>,
   classify: typeof aiReferral,
   install: typeof invite | undefined,
@@ -195,12 +225,13 @@ function activate(
   }
   controller.signal.addEventListener('abort', release, { once: true })
   let playing = false
-  const send = (event: string, result?: string) => {
+  const send = (event: string, result?: string, extra?: Record<string, string>) => {
     const visitor = read()
-    if (!visitor || visitor !== visitorId || !session) return
+    if (!visitor || visitor !== visitorId || !session || (extra && visitor === '#daily')) return
     const daily = visitor === '#daily'
     if (!daily) ref ??= source()
     const properties = {
+      ...extra,
       distinct_id: visitor,
       $session_id: session,
       $host: start.hostname,
@@ -344,6 +375,22 @@ function activate(
     },
     options,
   )
+  if (milestones)
+    window.addEventListener(
+      'game:milestone',
+      (e) => {
+        const detail = (e as CustomEvent).detail
+        const name = detail?.name
+        if (!milestones.names.includes(name)) return
+        const extra: Record<string, string> = {}
+        for (const [key, choices] of Object.entries(milestones.fields)) {
+          const value = detail?.[key]
+          if (choices.includes(value)) extra[key] = value
+        }
+        send(name, undefined, extra)
+      },
+      options,
+    )
   if (rounds)
     window.addEventListener(
       'game:intermission',
