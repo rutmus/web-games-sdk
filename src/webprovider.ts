@@ -38,7 +38,8 @@ export function postHogBrowser(
     let pending: Promise<Client> | undefined
     let sending: AnalyticsEvent | undefined
     function initialize() {
-      const source = replay ? '/game-posthog-replay.js' : '/game-posthog-client.js'
+      const source =
+        location.origin + (replay ? '/game-posthog-replay.js' : '/game-posthog-client.js')
       return (load ? load(replay) : import(/* @vite-ignore */ source)).then(({ default: ph }) => {
         if (!active()) throw Error('Revoked')
         const client = ph.init(
