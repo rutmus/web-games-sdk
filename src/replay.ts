@@ -7,6 +7,66 @@ export function replayDisclosure(url?: string) {
   if (policy.username || policy.password || policy.protocol !== 'https:')
     throw Error('Invalid notice')
   const words: Record<string, [string, string, string]> = {
+    fa: [
+      'آیا به PostHog اجازه می‌دهید برای بهبود بازی، بازدیدها و بازی‌ها را به هم مرتبط کند و روند بازی را برای ۱۸۰ روز ضبط کند؟',
+      'سیاست حفظ حریم خصوصی',
+      'فقط تحلیل فعال است. ضبط خاموش است.',
+    ],
+    el: [
+      'Να επιτρέπεται στο PostHog να συνδέει επισκέψεις και παρτίδες και να καταγράφει το παιχνίδι για 180 ημέρες για να το βελτιώσουμε;',
+      'Πολιτική απορρήτου',
+      'Μόνο ανάλυση. Η καταγραφή είναι ανενεργή.',
+    ],
+    uk: [
+      'Дозволити PostHog пов’язувати відвідування та сеанси гри й записувати ігровий процес протягом 180 днів для покращення гри?',
+      'Політика конфіденційності',
+      'Лише аналітика. Запис вимкнено.',
+    ],
+    bg: [
+      'Разрешавате ли на PostHog да свързва посещенията и игрите и да записва играта в продължение на 180 дни, за да я подобрим?',
+      'Правила за поверителност',
+      'Само анализ. Записът е изключен.',
+    ],
+    sr: [
+      'Дозвољавате ли да PostHog повезује посете и партије и снима ток игре током 180 дана ради побољшања игре?',
+      'Политика приватности',
+      'Само аналитика. Снимање је искључено.',
+    ],
+    mk: [
+      'Дали дозволувате PostHog да ги поврзува посетите и партиите и да го снима играњето во текот на 180 дена за да ја подобриме играта?',
+      'Политика за приватност',
+      'Само аналитика. Снимањето е исклучено.',
+    ],
+    pl: [
+      'Czy zezwalasz PostHog na łączenie wizyt i rozgrywek oraz nagrywanie przebiegu gry przez 180 dni, aby ją ulepszyć?',
+      'Polityka prywatności',
+      'Tylko analityka. Nagrywanie wyłączone.',
+    ],
+    ro: [
+      'Permiți ca PostHog să asocieze vizitele cu sesiunile de joc și să înregistreze jocul timp de 180 de zile pentru a-l îmbunătăți?',
+      'Politica de confidențialitate',
+      'Doar analiză. Înregistrarea este oprită.',
+    ],
+    nl: [
+      'Mag PostHog bezoeken en speelsessies koppelen en het spelverloop 180 dagen lang opnemen om het spel te verbeteren?',
+      'Privacybeleid',
+      'Alleen analyse. Opnemen staat uit.',
+    ],
+    tr: [
+      'Oyunu geliştirmek için PostHog ziyaretlerini ve oyunlarını ilişkilendirip 180 gün boyunca oynanışı kaydedebilir mi?',
+      'Gizlilik politikası',
+      'Yalnızca analiz. Kayıt kapalı.',
+    ],
+    cs: [
+      'Povolíte službě PostHog propojit návštěvy s hraním a po dobu 180 dnů zaznamenávat průběh hry za účelem jejího vylepšení?',
+      'Zásady ochrany soukromí',
+      'Pouze analýza. Nahrávání je vypnuté.',
+    ],
+    hu: [
+      'Engedélyezed, hogy a PostHog a játék javítása érdekében összekapcsolja a látogatásokat a játékokkal, és 180 napig rögzítse a játékmenetet?',
+      'Adatvédelmi tájékoztató',
+      'Csak elemzés. A rögzítés ki van kapcsolva.',
+    ],
     en: [
       'Allow PostHog to link visits and plays and record gameplay for 180 days to improve the game?',
       'Privacy policy',

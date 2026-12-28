@@ -1,3 +1,5 @@
+import { mountHomeInvitation } from './home.js'
+export { mountHomeInvitation, type HomeInvitationOptions } from './home.js'
 import { postHogBrowser } from './webprovider.js'
 import type { AnalyticsProvider } from './providers.js'
 import type { MeasurementGate } from './privacy.js'
@@ -165,6 +167,7 @@ function activate(
   }: ReturnType<typeof settings>,
   classify: typeof aiReferral,
   install: typeof invite | undefined,
+  home: typeof mountHomeInvitation | undefined,
   provider: AnalyticsProvider | undefined,
   allowed?: MeasurementGate,
 ) {
@@ -390,7 +393,24 @@ function activate(
     return !revoked && !!read() === yes
   }
   const close =
-    prompt && install?.(prompt, key, startEvent ?? 'game:start', controller.signal, blocked, choose)
+    prompt?.home && home
+      ? home({
+          name: prompt.name,
+          policyUrl: prompt.home.policyUrl,
+          after: prompt.after,
+          progressKey: prompt.home.progressKey ?? key + '.invitation',
+          startEvent,
+          signal: controller.signal,
+          undecided: () =>
+            !blocked() &&
+            !!globalThis.crypto?.randomUUID &&
+            !localStorage.getItem(key) &&
+            !localStorage.getItem(key + '.choice'),
+          ready: () => allowed?.ready?.() ?? !blocked(),
+          choose: (yes) => choose(yes),
+        })
+      : prompt &&
+        install?.(prompt, key, startEvent ?? 'game:start', controller.signal, blocked, choose)
   document.addEventListener(
     'change',
     (e) => {
@@ -495,7 +515,7 @@ export function mountMeasurement(
     },
     true,
   )
-  return activate(input, aiReferral, invite, provider, allowed)
+  return activate(input, aiReferral, invite, mountHomeInvitation, provider, allowed)
 }
 export function mountDiscovery(config: DiscoveryConfig, allowed?: MeasurementGate) {
   const options = settings(config)
@@ -503,6 +523,7 @@ export function mountDiscovery(config: DiscoveryConfig, allowed?: MeasurementGat
     options,
     aiReferral,
     invite,
+    mountHomeInvitation,
     options.posthogJs ? postHogBrowser(options) : undefined,
     allowed,
   )
@@ -518,7 +539,9 @@ export function discoveryScript(config: DiscoveryConfig, gated = false) {
     ', ' +
     aiReferral.toString() +
     ', ' +
-    (config.invitation ? invite.toString() : 'undefined') +
+    (config.invitation && !config.invitation.home ? invite.toString() : 'undefined') +
+    ', ' +
+    (config.invitation?.home ? mountHomeInvitation.toString() : 'undefined') +
     ', ' +
     (config.posthogJs
       ? '(' +
