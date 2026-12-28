@@ -1,6 +1,6 @@
 import { replayDisclosure } from './replay.js'
 import type { CounterProvider, AnalyticsPolicy } from './providers.js'
-export type MeasurementGate = (() => boolean) & { standard?: () => boolean }
+export type MeasurementGate = (() => boolean) & { standard?: () => boolean; ready?: () => boolean }
 /** Explicit production allowlist. No storage or network access at import time. */
 export interface PrivacyOptions {
   id: string
@@ -151,6 +151,7 @@ function activate(
     }
   }
   const gate: MeasurementGate = Object.assign(() => (policyUrl ? eligible() : enabled()), {
+    ready: enabled,
     standard: () => policy === 'standard' && enabled(),
   })
   function report(action: string) {

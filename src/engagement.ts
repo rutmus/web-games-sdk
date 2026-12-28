@@ -8,6 +8,8 @@ export type Invitation = {
   after?: number
   /** Optional first-party, relative link to the game's full notice. */
   notice?: string
+  /** Queue the invitation for a settled [data-game-home] instead of showing at intermission. */
+  home?: { policyUrl: string; progressKey?: string }
   replayNotice?: string
 }
 export function invitation(input?: Invitation) {
@@ -23,6 +25,15 @@ export function invitation(input?: Invitation) {
       (typeof notice !== 'string' || !/^\/[a-z0-9_/-]+$/i.test(notice) || notice.includes('//')))
   )
     throw Error('Invalid invitation')
+  if (
+    input.home !== undefined &&
+    (!input.home ||
+      typeof input.home.policyUrl !== 'string' ||
+      !/^https:\/\/[^/?#@\s]+(?:\/[a-z0-9_/-]*)?$/i.test(input.home.policyUrl) ||
+      (input.home.progressKey !== undefined &&
+        !/^[a-z0-9.:-]{1,96}$/i.test(input.home.progressKey)))
+  )
+    throw Error('Invalid home invitation')
   const { providerName = 'PostHog' } = input
   if (typeof providerName !== 'string' || !providerName.trim() || providerName.length > 80)
     throw Error('Invalid invitation provider')
@@ -33,6 +44,7 @@ export function invitation(input?: Invitation) {
     after,
     notice,
     providerName,
+    home: input.home && { policyUrl: input.home.policyUrl, progressKey: input.home.progressKey },
     replay: replayDisclosure(input.replayNotice),
   }
 }

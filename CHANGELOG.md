@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0
+
+- Add an opt-in home screen invitation for analytics in 24 languages. A completed round queues the prompt after the configured start threshold. It waits for a quiet home screen and never grants recording permission.
+- Export `mountHomeInvitation` from the discovery module for hosts with independent preference stores.
+
 ## 0.14.0
 
 - Add optional localized replay disclosure, a policy link, scoped consent and a lazy PostHog replay bundle. Older grants remain analytics-only.
