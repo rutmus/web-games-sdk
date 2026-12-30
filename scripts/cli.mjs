@@ -112,6 +112,8 @@ if (args[0] === 'audit') {
     throw Error('Expected achievements flag')
   if (config.achievements) files['game-achievements.css'] = await read('dist/achievements.css')
   if (config.achievements) files['game-achievements.js'] = await read('dist/achievements.global.js')
+  if (config.backNavigation === true)
+    files['game-navigation.mjs'] = await read('dist/navigation.js')
   if (config.player !== undefined) {
     if (config.player === 'global') files['game-player.js'] = await read('dist/player.global.js')
     else if (config.player === 'module')
@@ -153,6 +155,7 @@ if (args[0] === 'audit') {
     'game-posthog-LICENSE.txt',
     'game-privacy.js',
     'game-lifecycle.js',
+    'game-navigation.mjs',
     'game-page.json',
     'game-head.html',
     'game-info.html',

@@ -112,3 +112,38 @@ export function useAchievements(store: import('./achievements.js').Achievements)
   const revision = useSyncExternalStore(store.subscribe, store.getRevision, store.getRevision)
   return useMemo(() => store.getAll(), [store, revision])
 }
+
+import { useLayoutEffect } from 'react'
+import {
+  mountBackNavigation,
+  type BackNavigation,
+  type BackOptions,
+  type BackStep,
+} from './navigation.js'
+
+/** Declare the current stack from Home upwards. The last step handles Back. */
+export function useGameBack(steps: readonly BackStep[], options: BackOptions = {}) {
+  const latest = useRef(steps)
+  const settings = useRef(options)
+  const controller = useRef<BackNavigation | null>(null)
+  useLayoutEffect(() => {
+    latest.current = steps
+    settings.current = options
+    controller.current?.sync()
+  })
+  useLayoutEffect(() => {
+    const nav = mountBackNavigation({
+      window: options.window,
+      steps: () => latest.current,
+      dialogs: (panel) => {
+        const value = settings.current.dialogs
+        return typeof value === 'function' ? value(panel) : value !== false
+      },
+    })
+    controller.current = nav
+    return () => {
+      controller.current = null
+      nav.destroy()
+    }
+  }, [options.window])
+}
