@@ -16,6 +16,7 @@ export type BuildConfig = PwaOptions &
     privacy?: Omit<PrivacyOptions, 'id'> & { id?: string }
     measurement?: Omit<DiscoveryConfig, 'id' | 'url'> & { id?: string }
     lifecycle?: boolean
+    backNavigation?: boolean
     achievements?: boolean
     player?: 'module' | 'global'
   }
@@ -52,6 +53,8 @@ export function buildGame(config: BuildConfig, html?: string, replace = false) {
     throw Error('Invalid render mode')
   if (config.privacy !== undefined && (!config.privacy || typeof config.privacy !== 'object'))
     throw Error('Expected privacy options')
+  if (config.backNavigation !== undefined && typeof config.backNavigation !== 'boolean')
+    throw Error('Expected a backNavigation flag')
   if (config.lifecycle !== undefined && typeof config.lifecycle !== 'boolean')
     throw Error('Expected a lifecycle flag')
   const install = installOptions({ ...config, worker: config.worker ?? '/game-sw.js' })

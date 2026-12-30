@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0
+
+- Add opt-in [Back navigation](docs/navigation.md) for browser games, including native dialogs, nested overlays, match replays, React and static ESM. The game decides how to pause, save or confirm leaving. Home retains ordinary browser navigation.
+
 ## 0.15.0
 
 - Add an opt-in home screen invitation for analytics in 24 languages. A completed round queues the prompt after the configured start threshold. It waits for a quiet home screen and never grants recording permission.

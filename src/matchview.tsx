@@ -1,4 +1,5 @@
 'use client'
+import { registerBackLayer } from './navigation.js'
 import { useEffect, useMemo, useState, useRef, type ReactNode } from 'react'
 import {
   filterMatches,
@@ -147,6 +148,9 @@ export function MatchHistoryPanel<T>({
     show(row)
     box.current?.scrollIntoView?.({ block: 'start' })
   }
+  useEffect(() => {
+    if (active && typeof window !== 'undefined') return registerBackLayer(() => select())
+  }, [active])
   function move(n: number) {
     seek(n)
     play(false)
