@@ -176,6 +176,7 @@ For standalone install, viewport and feedback scripts, see the [static build gui
 | `/languages`                        | Native select or unstyled popup, automatic detection, saved choices and dynamic control labels                |
 | `/flags`                            | Native names, local SVG data URLs and individual assets such as `/flags/he.svg`                               |
 | `/locales`                          | Shared vocabulary and SDK dialog text in twelve languages                                                     |
+| [`/power`](docs/power.md)           | Battery saver, paint limits, visible polling and background audio suspension                                  |
 | [`/navigation`](docs/navigation.md) | Browser Back, native dialogs, overlays and game screens in JavaScript or React                                |
 | `/react`                            | Provider, `useGame()`, `useAchievements()`, `useI18n()`, language picker and menu buttons                     |
 | `/pwa`                              | Manifest and network-first launch worker                                                                      |
