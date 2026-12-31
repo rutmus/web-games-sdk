@@ -1,3 +1,4 @@
+import { pauseAudioWhenHidden } from './power.js'
 /** Low-level acquisition for games that own their mixer and error handling. */
 export function acquireAudioContext(
   current?: AudioContext | null,
@@ -16,11 +17,13 @@ export interface AudioBusOptions {
   context?: () => AudioContext
   volume?: number
   muted?: boolean
+  pauseWhenHidden?: boolean
 }
 
 /** Synchronous acquisition keeps the first sound in the user gesture. */
 export function createAudioBus(options: AudioBusOptions = {}) {
   let context: AudioContext | undefined
+  let release: (() => void) | undefined
   let master: GainNode | undefined
   let muted = options.muted ?? false
   let volume = clamp(options.volume ?? 1)
@@ -32,10 +35,13 @@ export function createAudioBus(options: AudioBusOptions = {}) {
   }
   function acquire() {
     if (context && context.state !== 'closed') return context
+    release?.()
+    release = undefined
     context = undefined
     master = undefined
     try {
       context = options.context ? options.context() : acquireAudioContext()
+      if (options.pauseWhenHidden) release = pauseAudioWhenHidden(context)
       return context
     } catch {
       return undefined
@@ -54,6 +60,8 @@ export function createAudioBus(options: AudioBusOptions = {}) {
   }
   async function unlock() {
     try {
+      if (options.pauseWhenHidden && typeof document !== 'undefined' && document.hidden)
+        return false
       const ctx = acquire()
       if (!ctx || !output()) return false
       if (ctx.state === 'suspended' || String(ctx.state) === 'interrupted') await ctx.resume()
@@ -85,6 +93,8 @@ export function createAudioBus(options: AudioBusOptions = {}) {
     },
     async destroy() {
       const old = context
+      release?.()
+      release = undefined
       context = undefined
       master = undefined
       if (old && old.state !== 'closed') await old.close()

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+
+- Add optional [power controls](docs/power.md) for idle rendering, a local battery saver setting, foreground polling and audio suspension. Existing games keep their behavior until they opt in.
+
 ## 0.16.0
 
 - Add opt-in [Back navigation](docs/navigation.md) for browser games, including native dialogs, nested overlays, match replays, React and static ESM. The game decides how to pause, save or confirm leaving. Home retains ordinary browser navigation.
