@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+
+- Give the language popup a shared SVG X with a 44 × 44 touch target and a localized accessible name. The button mirrors in RTL. [Update popup themes](docs/localization.md#upgrading-the-close-button-in-019) to remove footer spacing and duplicate icons.
+
 ## 0.18.0
 
 - Add opt-in [offline play](docs/offline.md) with verified public asset packs, versioned updates, repair, per-mode availability and a post-build CLI. Existing registrations, launch fallbacks and saves stay unchanged unless enabled.
