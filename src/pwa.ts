@@ -1,4 +1,5 @@
 import { installOptions, localPath, color, gameName, type InstallOptions } from './options.js'
+import type { OfflineOptions } from './offline.js'
 export interface PwaOptions extends InstallOptions {
   icon512: string
   maskable?: string
@@ -7,6 +8,7 @@ export interface PwaOptions extends InstallOptions {
   background?: string
   start?: string
   cacheName?: string
+  offline?: OfflineOptions
 }
 export function manifest(o: PwaOptions) {
   const { name, icon, panel } = installOptions(o)
@@ -44,10 +46,15 @@ function escapeText(value: string) {
     .replaceAll("'", '&#39;')
 }
 
-/** Network-first for the launch page and icon only. Never cache game code, saves or API requests. */
+/** Launch fallback by default. Opt in only with a public, post-build offline manifest. */
 export function serviceWorker(o: PwaOptions) {
   const { name, icon, panel, accent } = installOptions(o)
   const start = localPath(o.start ?? '/')
+  if (o.offline?.enabled === true) {
+    if (start !== '/' || (o.worker && o.worker !== '/game-sw.js'))
+      throw Error('Offline games require root scope')
+    return "importScripts('/offline-sw.js')\n"
+  }
   const cacheName = o.cacheName ?? 'launch-' + start + '-v1'
   if (typeof cacheName !== 'string' || !cacheName.trim()) throw new Error('Expected a cache name')
   const offline = `<!doctype html>

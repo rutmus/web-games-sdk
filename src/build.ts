@@ -1,5 +1,6 @@
 import { discoveryScript, type DiscoveryConfig } from './discovery.js'
 import { privacyScript, type PrivacyOptions } from './privacy.js'
+import { mountOffline } from './offline.js'
 import { mountLifecycle } from './lifecycle.js'
 import { gameProfile, applyGameProfile, type GameProfile } from './geo.js'
 import { gameSeo, applyGameHead } from './seo.js'
@@ -68,6 +69,15 @@ export function buildGame(config: BuildConfig, html?: string, replace = false) {
   function script(name: string, source: string) {
     files[name] = source
     scripts.push('<script defer src="' + base + name + '"></script>')
+  }
+  if (config.offline?.enabled === true) {
+    const modes = config.offline.modes ?? {}
+    if (Object.values(modes).some((mode) => mode !== 'offline' && mode !== 'online'))
+      throw Error('Invalid offline modes')
+    script(
+      'game-offline.js',
+      'window.gameOffline ??= (' + mountOffline.toString() + ')(' + JSON.stringify(modes) + ');\n',
+    )
   }
   const id = config.measurement?.id ?? config.privacy?.id ?? config.id
   if (config.privacy) {

@@ -7,7 +7,10 @@ import { validateLabels, validateCatalogPath } from '../dist/languages.js'
 import { buildGame } from '../dist/build.js'
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const args = process.argv.slice(2)
-if (args[0] === 'audit') {
+if (args[0] === 'offline') {
+  const { offlineCommand } = await import('./offline.mjs')
+  await offlineCommand(args.slice(1))
+} else if (args[0] === 'audit') {
   const { audit } = await import('./audit.mjs')
   await audit(args.slice(1), JSON.parse(await read('package.json')).version)
   process.exitCode ??= 0

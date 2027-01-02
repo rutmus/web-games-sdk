@@ -64,7 +64,7 @@ try {
   for (const path of paths)
     assert.match(
       path,
-      /^(?:dist\/achievements\.css|dist\/flags\/[a-z]{2}\.svg|dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/(?:cli|audit)\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
+      /^(?:dist\/achievements\.css|dist\/flags\/[a-z]{2}\.svg|dist\/player\.bundle\.mjs|dist\/[a-z][a-z0-9]*(?:\.global\.js|\.js|\.d\.ts)|scripts\/(?:cli|audit|offline)\.mjs|docs\/[a-z-]+\.md|README\.md|CHANGELOG\.md|SECURITY\.md|CONTRIBUTING\.md|LICENSE|package\.json)$/,
       path,
     )
   writeFileSync(join(tmp, 'package.json'), JSON.stringify({ private: true, type: 'module' }))
