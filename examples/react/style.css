@@ -44,6 +44,7 @@
 }
 .star-languages h2 {
   font-size: 1.45rem;
+  padding-inline: 44px;
   margin: 0 0 1rem;
 }
 .star-languages h2::before {
@@ -102,9 +103,7 @@
   margin-inline-start: auto;
 }
 .star-languages [data-language-close] {
-  margin-top: 1rem;
-  min-height: 44px;
-  padding: 0.45rem 1.8rem;
+  --wg-language-close-end: 10px;
   color: #d3e4ff;
   border: 0;
   background: transparent;
@@ -123,9 +122,6 @@
   }
   .star-languages h2 {
     margin-bottom: 0.5rem;
-  }
-  .star-languages [data-language-close] {
-    margin-top: 0.5rem;
   }
 }
 main {

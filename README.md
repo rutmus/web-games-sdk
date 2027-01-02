@@ -173,7 +173,7 @@ For standalone install, viewport and feedback scripts, see the [static build gui
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Package root                        | Lifecycle, storage, audio playback, viewport, install and feedback UI, links, consent, errors and room client |
 | `/achievements`                     | Optional progress rules, tier unlocks, a local save slot and a customizable gallery                           |
-| `/languages`                        | Native select or unstyled popup, automatic detection, saved choices and dynamic control labels                |
+| `/languages`                        | Native select or themed popup, automatic detection, saved choices and dynamic control labels                  |
 | `/flags`                            | Native names, local SVG data URLs and individual assets such as `/flags/he.svg`                               |
 | `/locales`                          | Shared vocabulary and SDK dialog text in twelve languages                                                     |
 | [`/power`](docs/power.md)           | Battery saver, paint limits, visible polling and background audio suspension                                  |

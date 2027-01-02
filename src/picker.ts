@@ -65,6 +65,37 @@ export function mountLanguagePopup(
   const dismiss = doc.createElement('button')
   dismiss.type = 'button'
   dismiss.dataset.languageClose = ''
+  // Keep a single hit target across themes, including when the locale changes in place.
+  Object.assign(dismiss.style, {
+    position: 'absolute',
+    top: 'var(--wg-language-close-top, 8px)',
+    insetInlineEnd: 'var(--wg-language-close-end, 8px)',
+    boxSizing: 'border-box',
+    width: '44px',
+    height: '44px',
+    minWidth: '44px',
+    minHeight: '44px',
+    padding: '0',
+    margin: '0',
+    display: 'grid',
+    placeItems: 'center',
+    zIndex: '3',
+    cursor: 'pointer',
+  })
+  const ns = 'http://www.w3.org/2000/svg'
+  const icon = doc.createElementNS(ns, 'svg')
+  icon.setAttribute('aria-hidden', 'true')
+  icon.setAttribute('focusable', 'false')
+  icon.setAttribute('viewBox', '0 0 24 24')
+  icon.setAttribute('width', '24')
+  icon.setAttribute('height', '24')
+  const cross = doc.createElementNS(ns, 'path')
+  cross.setAttribute('d', 'M5 5L19 19M19 5L5 19')
+  cross.setAttribute('stroke', 'currentColor')
+  cross.setAttribute('stroke-width', '3')
+  cross.setAttribute('stroke-linecap', 'round')
+  icon.append(cross)
+  dismiss.append(icon)
   dialog.append(title, list, dismiss)
 
   let dead = false
@@ -116,7 +147,7 @@ export function mountLanguagePopup(
     dialog.dir = i18n.dir
     title.textContent = i18n.t('language')
     dialog.setAttribute('aria-label', title.textContent)
-    dismiss.textContent = i18n.t('close')
+    dismiss.setAttribute('aria-label', i18n.t('close'))
     for (const [tag, { button, check, name }] of buttons) {
       const selected = tag === current()
       button.setAttribute('aria-pressed', String(selected))

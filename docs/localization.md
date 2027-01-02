@@ -87,7 +87,7 @@ The SDK's install and feedback dialogs follow the current language and direction
 
 ## A language popup with your own button
 
-The game chooses where the player switches languages and how it looks. The SDK supplies a native `<dialog>`, localized controls, selection, focus management and decorative SVGs. It injects no CSS for the popup or its trigger. The [Starlight example](https://rutmus.github.io/web-games-sdk/react/) keeps all its [theme rules](https://github.com/rutmus/web-games-sdk/blob/main/examples/react/style.css) in the game.
+The game chooses where the player switches languages and how it looks. The SDK supplies a native `<dialog>`, localized controls, selection, focus management and decorative SVGs. The SDK positions the close button. Your stylesheet controls the theme and trigger. The [Starlight example](https://rutmus.github.io/web-games-sdk/react/) keeps all its [theme rules](https://github.com/rutmus/web-games-sdk/blob/main/examples/react/style.css) in the game.
 
 ### Existing pages and CLI builds
 
@@ -140,6 +140,24 @@ Style `picker.dialog` with the class you pass or use these selectors. Put the ru
 ```
 
 The dialog has `data-language-popup` and follows the current `lang` and `dir`. Other hooks are `data-language-title`, `data-language-option="he"`, `data-language-flag`, `data-language-name`, `data-language-check` and `data-language-close`. Use logical spacing for right-to-left layouts. Keep focus visible.
+
+### Upgrading the close button in 0.19
+
+The popup includes one 44 × 44 CSS pixel button with an SVG X. It sits at the top right in LTR and top left in RTL. The translated name is in `aria-label`. Remove text-based checks, old footer spacing and any X drawn with pseudo-elements. Reserve space in the heading so the button clears the title. Set `--wg-language-close-top` and `--wg-language-close-end` for decorative frames. Both default to `8px`. The SVG uses the button's text color.
+
+```css
+.ship-picker [data-language-title] {
+  padding-inline: 52px;
+}
+.ship-picker [data-language-close] {
+  --wg-language-close-top: 10px;
+  --wg-language-close-end: 10px;
+  color: var(--gold);
+  background: var(--sea-shadow);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+```
 
 ### Flags without a popup
 
