@@ -18,7 +18,7 @@ const game = {
   offline: {
     enabled: true,
     assets: ['.'],
-    pages: { '/': 'index.html', '/stage': 'stage.html', '/?practice=1': 'stage.html' },
+    pages: { '/': 'index.html', '/stage': 'stage.html', '/?practice=1&play=1': 'stage.html' },
     revisions: ['v'],
     modes: { solo: 'offline', pvp: 'online' },
   },
@@ -114,7 +114,7 @@ test('cold launch, unseen routes, atomic upgrades, range reads, exclusions, repa
   one.disconnect()
   assert.equal(await (await one.request('/')).text(), 'menu')
   assert.equal(await (await one.request('/stage')).text(), 'level')
-  assert.equal(await (await one.request('/?practice=1')).text(), 'level')
+  assert.equal(await (await one.request('/?practice=1&play=1')).text(), 'level')
   assert.equal(await (await one.request('/move.js?v=2', 'cors')).text(), 'go()')
   const audio = await one.request('/sound.wav', 'cors', 'GET', { Range: 'bytes=1-3' })
   assert.equal(audio.status, 206)

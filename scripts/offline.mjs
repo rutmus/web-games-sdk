@@ -50,11 +50,14 @@ export async function buildOffline(config, dir) {
       if (!route.startsWith('/')) throw Error('Expected an absolute launch route')
       const [base, query, ...rest] = route.slice(1).split('?')
       if (base) safe(base)
-      if (rest.length || (query !== undefined && !/^[\w-]+=[\w.-]+$/.test(query)))
+      if (
+        rest.length ||
+        (query !== undefined && !query.split('&').every((part) => /^[\w-]+=[\w.-]+$/.test(part)))
+      )
         throw Error('Expected a static route')
     }
     if (typeof path !== 'string' || !path.endsWith('.html')) throw Error('Expected static HTML')
-    await add(path)
+    if (!files.has('/' + path)) await add(path)
     routes[route] = '/' + path
   }
   async function scan(prefix) {
