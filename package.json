@@ -1,6 +1,6 @@
 {
   "name": "@rutmus/web-games-sdk",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Add install prompts, feedback, local saves, analytics and multiplayer rooms to browser games with TypeScript, React or plain HTML.",
   "license": "MIT",
   "type": "module",
@@ -12,6 +12,7 @@
     "dist",
     "scripts/cli.mjs",
     "scripts/audit.mjs",
+    "scripts/offline.mjs",
     "docs",
     "README.md",
     "SECURITY.md",
@@ -134,6 +135,10 @@
     "./power": {
       "types": "./dist/power.d.ts",
       "import": "./dist/power.js"
+    },
+    "./offline": {
+      "types": "./dist/offline.d.ts",
+      "import": "./dist/offline.js"
     }
   },
   "scripts": {

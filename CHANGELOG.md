@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+
+- Add opt-in [offline play](docs/offline.md) with verified public asset packs, versioned updates, repair, per-mode availability and a post-build CLI. Existing registrations, launch fallbacks and saves stay unchanged unless enabled.
+
 ## 0.17.0
 
 - Add optional [power controls](docs/power.md) for idle rendering, a local battery saver setting, foreground polling and audio suspension. Existing games keep their behavior until they opt in.
